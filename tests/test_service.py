@@ -1,5 +1,6 @@
 import json
-from dataclasses import replace
+from copy import deepcopy
+from dataclasses import replace, asdict
 
 import pytest
 
@@ -77,3 +78,42 @@ def test_import_jsonl(submission_input: SubmissionInput):
     assert len(result["errors"]) == 1
     assert result["errors"][0]["line_no"] == 2
     assert result["errors"][0]["code"] == "invalid_json"
+
+
+def test_accept_payload_preserves_input(
+    submission_input: SubmissionInput,
+) -> None:
+    repository = InMemorySubmissionRepository()
+    adapter = SubmissionTestAdapter(SubmissionService(repository))
+    payload = submission_input.model_dump()
+    before = deepcopy(payload)
+
+    result = adapter.accept_payload(payload)
+
+    saved = repository.get(submission_input.submission_id)
+    assert result.status == "accepted"
+    assert result.submission_id == submission_input.submission_id
+    assert saved == to_domain(submission_input)
+    assert saved is not None
+    assert asdict(saved) == before
+    assert payload == before
+
+
+def test_accept_payload_rejects_wrong_type(
+    submission_input: SubmissionInput,
+) -> None:
+    repository = InMemorySubmissionRepository()
+    adapter = SubmissionTestAdapter(SubmissionService(repository))
+    payload = submission_input.model_dump()
+    payload["code"] = 123
+    before = deepcopy(payload)
+
+    with pytest.raises(SubmissionError) as exc_info:
+        adapter.accept_payload(payload)
+
+    error = exc_info.value.to_dict()
+    assert error["code"] == "schema_error"
+    assert error["field"] == "code"
+    assert error["message"]
+    assert repository.get(submission_input.submission_id) is None
+    assert payload == before

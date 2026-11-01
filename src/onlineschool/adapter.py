@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 
 from onlineschool.errors import SubmissionError
-from onlineschool.parser import parse_submission
 from onlineschool.mappers import to_domain
 from onlineschool.service import SubmissionService, Acceptance
+from onlineschool.parser import parse_submission, validate_submission
 
 
 class SubmissionTestAdapter:
@@ -11,18 +11,17 @@ class SubmissionTestAdapter:
     def __init__(self, service: SubmissionService) -> None:
         self.service = service
 
-    def accept_raw_json(
-            self,
-            raw_json: str,
-    ) -> Acceptance:
+    def accept_payload(self, payload: object) -> Acceptance:
+        source = validate_submission(payload)
+        submission = to_domain(source)
+        return self.service.accept(submission)
+
+    def accept_raw_json(self, raw_json: str) -> Acceptance:
         source = parse_submission(raw_json)
         submission = to_domain(source)
         return self.service.accept(submission)
 
-    def import_jsonl(
-            self,
-            lines: Iterable[str],
-    ) -> dict[str, object]:
+    def import_jsonl(self, lines: Iterable[str]) -> dict[str, object]:
         accepted: list[str] = []
         duplicate: list[str] = []
         errors: list[dict[str, object]] = []

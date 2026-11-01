@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from typing import Self
+
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -24,7 +26,7 @@ class AiDeclaration(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_ai_usage(self):
+    def validate_ai_usage(self) -> Self:
         if self.used and (self.tool is None or self.purpose is None):
             raise ValueError(
                 "При used=True необходимо указать tool и purpose"
@@ -82,7 +84,7 @@ class SubmissionInput(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_content(self):
+    def validate_content(self) -> Self:
         if not self.text.strip() and not self.code.strip():
             raise ValueError(
                 "Хотя бы одно поле text или code должно быть непустым"
