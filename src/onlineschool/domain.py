@@ -71,6 +71,5 @@ class AnalysisContext:
     def config_payload(self) -> dict[str, object]:
         return {
             "assignment": asdict(self.assignment),
-            "mode": self.mode,
             "config_version": self.config_version,
         }
