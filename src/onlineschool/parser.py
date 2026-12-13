@@ -60,9 +60,9 @@ def validate_submission(payload: object) -> SubmissionInput:
         ) from exc
 
 
-def parse_submission(raw_json: str) -> SubmissionInput:
+def decode_json(raw_json: str) -> object:
     try:
-        payload = json.loads(
+        return json.loads(
             raw_json,
             object_pairs_hook=_reject_duplicate_keys,
             parse_constant=_reject_constant,
@@ -74,4 +74,6 @@ def parse_submission(raw_json: str) -> SubmissionInput:
             f"Ошибка JSON в строке {exc.lineno}, столбце {exc.colno}",
         ) from exc
 
-    return validate_submission(payload)
+
+def parse_submission(raw_json: str) -> SubmissionInput:
+    return validate_submission(decode_json(raw_json))

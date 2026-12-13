@@ -2,6 +2,7 @@ from collections.abc import Iterable
 
 from onlineschool.errors import SubmissionError
 from onlineschool.mappers import to_domain
+from onlineschool.sources import SubmissionSource
 from onlineschool.services.submission import (
     SubmissionService,
     Acceptance,
@@ -44,6 +45,37 @@ class SubmissionTestAdapter:
                 accepted.append(result.submission_id)
             else:
                 duplicate.append(result.submission_id)
+
+        return {
+            "accepted": accepted,
+            "duplicate": duplicate,
+            "errors": errors,
+        }
+
+    def import_source(self, source: SubmissionSource) -> dict[str, object]:
+        accepted: list[str] = []
+        duplicate: list[str] = []
+        errors: list[dict[str, object]] = []
+
+        with source.open() as records:
+            for record in records:
+                try:
+                    if record.error is not None:
+                        raise record.error
+
+                    result = self.accept_payload(record.raw)
+
+                except SubmissionError as exc:
+                    errors.append({
+                        "line_no": record.line_no,
+                        **exc.to_dict(),
+                    })
+                    continue
+
+                if result.status == "accepted":
+                    accepted.append(result.submission_id)
+                else:
+                    duplicate.append(result.submission_id)
 
         return {
             "accepted": accepted,
