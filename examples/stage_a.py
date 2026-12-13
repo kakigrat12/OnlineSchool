@@ -3,7 +3,7 @@ from pathlib import Path
 
 from onlineschool.adapter import SubmissionTestAdapter
 from onlineschool.repository import InMemorySubmissionRepository
-from onlineschool.service import SubmissionService
+from onlineschool.services.submission import SubmissionService
 
 
 def main() -> None:

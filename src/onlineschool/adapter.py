@@ -2,7 +2,10 @@ from collections.abc import Iterable
 
 from onlineschool.errors import SubmissionError
 from onlineschool.mappers import to_domain
-from onlineschool.service import SubmissionService, Acceptance
+from onlineschool.services.submission import (
+    SubmissionService,
+    Acceptance,
+)
 from onlineschool.parser import parse_submission, validate_submission
 
 

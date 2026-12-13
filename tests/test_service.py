@@ -9,7 +9,7 @@ from onlineschool.errors import SubmissionError
 from onlineschool.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.schemas import SubmissionInput
-from onlineschool.service import SubmissionService
+from onlineschool.services.submission import SubmissionService
 
 
 def test_accept_new_submission(submission_input: SubmissionInput):

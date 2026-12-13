@@ -1,24 +1,10 @@
-import hashlib
-import json
-
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Literal
 
 from onlineschool.domain import Submission
 from onlineschool.repository import SubmissionRepository
 from onlineschool.errors import SubmissionError
-
-
-def submission_hash(submission: Submission) -> str:
-    data = json.dumps(
-        asdict(submission),
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        allow_nan=False,
-    )
-
-    return hashlib.sha256(data.encode("utf-8")).hexdigest()
+from onlineschool.hashing import submission_hash
 
 
 @dataclass(frozen=True, slots=True)
