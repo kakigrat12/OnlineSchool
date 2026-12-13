@@ -1,0 +1,8 @@
+{
+    "repository": "memory",
+    "source": {
+        "type": "jsonl",
+        "path": "data/submissions.jsonl"
+    },
+    "analyzers": ["length", "template"]
+}
