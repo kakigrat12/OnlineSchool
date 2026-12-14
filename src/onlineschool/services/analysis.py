@@ -1,3 +1,6 @@
+import math
+from datetime import datetime
+
 from onlineschool.analyzers import Analyzer
 from onlineschool.hashing import submission_hash, stable_hash
 from onlineschool.repository import SubmissionRepository
@@ -57,28 +60,42 @@ class AnalysisService:
 
     @staticmethod
     def _validate_report(
-            report: AnalysisReport,
-            submission: Submission,
-            context: AnalysisContext,
-            analyzer: Analyzer,
+        report: AnalysisReport,
+        submission: Submission,
+        context: AnalysisContext,
+        analyzer: Analyzer,
     ) -> None:
         if not isinstance(report, AnalysisReport):
             raise AnalysisError("invalid_report", "Неверный тип отчёта")
 
         if (
-                report.submission_id != submission.submission_id
-                or report.submission_hash != submission_hash(submission)
+            report.submission_id != submission.submission_id
+            or report.submission_hash != submission_hash(submission)
         ):
             raise AnalysisError("invalid_report", "Неверная сдача")
 
         if (
-                report.analyzer_id != analyzer.analyzer_id
-                or report.analyzer_version != analyzer.analyzer_version
+            report.analyzer_id != analyzer.analyzer_id
+            or report.analyzer_version != analyzer.analyzer_version
         ):
             raise AnalysisError("invalid_report", "Неверный анализатор")
 
         if report.config_hash != stable_hash(context.config_payload()):
             raise AnalysisError("invalid_report", "Неверная конфигурация")
+
+        if not all((report.report_id, report.analyzer_id, report.analyzer_version)):
+            raise AnalysisError("invalid_report", "Отсутствуют идентификаторы")
+
+        if type(report.review_required) is not bool:
+            raise AnalysisError("invalid_report", "review_required должен быть bool")
+
+        try:
+            created_at = datetime.fromisoformat(report.created_at)
+        except (ValueError, TypeError) as exc:
+            raise AnalysisError("invalid_report", "Некорректная дата отчёта") from exc
+
+        if created_at.tzinfo is None or created_at.utcoffset() is None:
+            raise AnalysisError("invalid_report", "Отсутствует часовой пояс")
 
         line_counts = {
             "text": len(submission.text.splitlines()),
@@ -86,11 +103,29 @@ class AnalysisService:
         }
 
         for finding in report.findings:
+            if finding.kind not in {
+                "similarity", "rubric_feedback", "processing_error"
+            }:
+                raise AnalysisError("invalid_report", "Неизвестный вид Finding")
+
+            score = finding.score
+            if score is not None and (
+                type(score) not in (int, float)
+                or not math.isfinite(score)
+                or not 0 <= score <= 1
+            ):
+                raise AnalysisError("invalid_report", "Некорректный score")
+
+            if not isinstance(finding.explanation, str) or not finding.explanation.strip():
+                raise AnalysisError("invalid_report", "Отсутствует пояснение")
+
             for evidence in finding.evidence:
                 if (
-                        evidence.submission_id != submission.submission_id
-                        or evidence.field not in line_counts
-                        or not 1 <= evidence.start_line <= evidence.end_line
-                               <= line_counts[evidence.field]
+                    evidence.submission_id != submission.submission_id
+                    or evidence.field not in line_counts
+                    or type(evidence.start_line) is not int
+                    or type(evidence.end_line) is not int
+                    or not 1 <= evidence.start_line <= evidence.end_line
+                        <= line_counts[evidence.field]
                 ):
                     raise AnalysisError("invalid_report", "Некорректный Evidence")

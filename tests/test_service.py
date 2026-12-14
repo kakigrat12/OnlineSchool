@@ -10,6 +10,7 @@ from onlineschool.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.schemas import SubmissionInput
 from onlineschool.services.submission import SubmissionService
+from onlineschool.sources import JSONLSource
 
 
 def test_accept_new_submission(submission_input: SubmissionInput):
@@ -54,15 +55,13 @@ def test_accept_conflict(submission_input: SubmissionInput):
     assert repository.get(submission.submission_id) == submission
 
 
-def test_import_jsonl(submission_input: SubmissionInput):
+def test_import_jsonl(submission_input: SubmissionInput, tmp_path):
     repository = InMemorySubmissionRepository()
     service = SubmissionService(repository)
     adapter = SubmissionTestAdapter(service)
 
     data = submission_input.model_dump()
-
-    second = data.copy()
-    second["submission_id"] = "sub-002"
+    second = {**data, "submission_id": "sub-002"}
 
     lines = [
         json.dumps(data),
@@ -71,7 +70,10 @@ def test_import_jsonl(submission_input: SubmissionInput):
         json.dumps(second),
     ]
 
-    result = adapter.import_jsonl(lines)
+    path = tmp_path / "submissions.jsonl"
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+    result = adapter.import_source(JSONLSource(path))
 
     assert result["accepted"] == ["sub-001", "sub-002"]
     assert result["duplicate"] == ["sub-001"]

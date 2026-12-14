@@ -106,13 +106,38 @@ def test_analyzer_error(submission, repository, context):
     assert exc_info.value.code == "analyzer_failed"
 
 
-def test_invalid_evidence(submission, repository, context):
+@pytest.mark.parametrize(
+    "target, changes",
+    [
+        ("finding", {"score": 2.0}),
+        ("finding", {"score": True}),
+        ("finding", {"score": float("nan")}),
+        ("finding", {"explanation": ""}),
+        ("finding", {"kind": "unknown"}),
+        ("report", {"report_id": ""}),
+        ("report", {"review_required": 1}),
+        ("report", {"created_at": "invalid"}),
+        ("report", {"created_at": "2026-12-13T12:00:00"}),
+        ("evidence", {"end_line": 99999}),
+        ("evidence", {"start_line": 1.0}),
+        ("evidence", {"start_line": True}),
+    ],
+)
+def test_invalid_report(submission, repository, context, target, changes):
     class InvalidAnalyzer(LengthAnalyzer):
         def analyze(self, submission, context):
             report = super().analyze(submission, context)
+
+            if target == "report":
+                return replace(report, **changes)
+
             finding = report.findings[0]
-            evidence = replace(finding.evidence[0], end_line=99999)
-            finding = replace(finding, evidence=(evidence,))
+
+            if target == "finding":
+                finding = replace(finding, **changes)
+            else:
+                evidence = replace(finding.evidence[0], **changes)
+                finding = replace(finding, evidence=(evidence,))
 
             return replace(report, findings=(finding,))
 
