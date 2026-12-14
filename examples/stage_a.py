@@ -4,6 +4,7 @@ from pathlib import Path
 from onlineschool.adapter import SubmissionTestAdapter
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.services.submission import SubmissionService
+from onlineschool.sources import JSONLSource
 
 
 def main() -> None:
@@ -20,8 +21,9 @@ def main() -> None:
         ("repeat_import", "submissions.jsonl"),
         ("invalid_import", "invalid_submissions.jsonl"),
     ):
-        with (data_dir / filename).open(encoding="utf-8") as file:
-            reports[label] = adapter.import_jsonl(file)
+        reports[label] = adapter.import_source(
+            JSONLSource(data_dir / filename)
+        )
 
     print(json.dumps(
         {"imports": reports},
