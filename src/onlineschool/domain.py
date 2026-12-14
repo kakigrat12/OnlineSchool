@@ -1,4 +1,4 @@
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from typing import Literal
 
 
@@ -73,3 +73,11 @@ class AnalysisContext:
             "assignment": asdict(self.assignment),
             "config_version": self.config_version,
         }
+
+@dataclass(frozen=True, slots=True)
+class SimilarityResult:
+    submission_id: str
+    candidate_id: str
+    score: float | None
+    evidence: tuple[Evidence, ...]
+    explanation: str

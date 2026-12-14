@@ -3,12 +3,13 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from onlineschool.domain import (
-    Submission,
     AnalysisContext,
     AnalysisReport,
     Evidence,
     Finding,
+    Submission,
 )
+from onlineschool.features import template_ranges
 from onlineschool.hashing import stable_hash, submission_hash
 
 
@@ -53,7 +54,7 @@ class Analyzer(ABC):
         )
 
 
-#region Реализации анализаторов
+# region Реализации анализаторов
 
 class LengthAnalyzer(Analyzer):
     analyzer_id = "length"
@@ -111,30 +112,12 @@ class TemplateAnalyzer(Analyzer):
     analyzer_id = "template"
     analyzer_version = "1.0"
 
-    @staticmethod
-    def _template_ranges(
-        source_code: str,
-        template: str,
-    ) -> tuple[tuple[int, int], ...]:
-        if not template.strip():
-            return ()
-
-        source_lines = source_code.splitlines()
-        template_lines = template.splitlines()
-        width = len(template_lines)
-
-        return tuple(
-            (index + 1, index + width)
-            for index in range(len(source_lines) - width + 1)
-            if source_lines[index:index + width] == template_lines
-        )
-
     def analyze(
             self,
             submission: Submission,
             context: AnalysisContext,
     ) -> AnalysisReport:
-        ranges = self._template_ranges(
+        ranges = template_ranges(
             submission.code,
             context.assignment.allowed_template,
         )
@@ -170,4 +153,4 @@ class TemplateAnalyzer(Analyzer):
             (finding,),
         )
 
-#endregion
+# endregion

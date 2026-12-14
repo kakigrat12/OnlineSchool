@@ -1,6 +1,6 @@
 import json
 from copy import deepcopy
-from dataclasses import replace, asdict
+from dataclasses import asdict, replace
 
 import pytest
 
@@ -119,3 +119,34 @@ def test_accept_payload_rejects_wrong_type(
     assert error["message"]
     assert repository.get(submission_input.submission_id) is None
     assert payload == before
+
+def test_get_by_assignment(
+    submission_input: SubmissionInput,
+) -> None:
+    repository = InMemorySubmissionRepository()
+
+    first = to_domain(submission_input)
+
+    second = replace(
+        first,
+        submission_id="sub-002",
+        student_id="student-002",
+    )
+
+    third = replace(
+        first,
+        submission_id="sub-003",
+        assignment_id="assignment-02",
+    )
+
+    repository.add(first)
+    repository.add(second)
+    repository.add(third)
+
+    assert list(
+        repository.get_by_assignment(first.assignment_id)
+    ) == [first, second]
+
+    assert list(
+        repository.get_by_assignment("unknown")
+    ) == []

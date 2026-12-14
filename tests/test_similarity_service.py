@@ -1,0 +1,193 @@
+from dataclasses import replace
+
+import pytest
+
+from onlineschool.domain import AnalysisContext, Assignment
+from onlineschool.features import InvalidSourceError
+from onlineschool.mappers import to_domain
+from onlineschool.repository import InMemorySubmissionRepository
+from onlineschool.schemas import SubmissionInput
+from onlineschool.services.similarity import SimilarityService
+
+
+@pytest.fixture
+def context() -> AnalysisContext:
+    return AnalysisContext(
+        assignment=Assignment(
+            assignment_id="assignment-01",
+            allowed_template="",
+            requirements=(),
+        )
+    )
+
+
+def test_top_k(
+    submission_input: SubmissionInput,
+    context: AnalysisContext,
+) -> None:
+    repository = InMemorySubmissionRepository()
+    service = SimilarityService(repository)
+
+    submission = replace(
+        to_domain(submission_input),
+        code="a = b + c",
+    )
+
+    candidates = (
+        submission,
+        replace(
+            submission,
+            submission_id="sub-002",
+            student_id="student-002",
+        ),
+        replace(
+            submission,
+            submission_id="sub-003",
+            student_id="student-003",
+            code="a = b + d",
+        ),
+        replace(
+            submission,
+            submission_id="sub-004",
+        ),
+        replace(
+            submission,
+            submission_id="sub-005",
+            student_id="student-005",
+            assignment_id="assignment-02",
+        ),
+        replace(
+            submission,
+            submission_id="sub-006",
+            student_id="student-006",
+            code="print(42)",
+        ),
+    )
+
+    for candidate in candidates:
+        repository.add(candidate)
+
+    result = service.compare(submission, context, k=2)
+
+    assert result.comparison_count == 3
+    assert len(result.matches) == 2
+
+    assert [
+        (match.candidate_id, match.score)
+        for match in result.matches
+    ] == [
+        ("sub-002", 1.0),
+        ("sub-003", 0.5),
+    ]
+
+    result = service.compare(submission, context, k=1)
+
+    assert len(result.matches) == 1
+    assert result.matches[0].candidate_id == "sub-002"
+
+
+def test_invalid_and_empty_candidates(
+    submission_input: SubmissionInput,
+    context: AnalysisContext,
+) -> None:
+    repository = InMemorySubmissionRepository()
+    service = SimilarityService(repository)
+
+    submission = replace(
+        to_domain(submission_input),
+        code="",
+    )
+
+    repository.add(submission)
+
+    repository.add(replace(
+        submission,
+        submission_id="sub-002",
+        student_id="student-002",
+        code="pass",
+    ))
+
+    repository.add(replace(
+        submission,
+        submission_id="sub-003",
+        student_id="student-003",
+        code="def broken(:",
+    ))
+
+    result = service.compare(submission, context)
+
+    assert not result.matches
+    assert result.comparison_count == 1
+
+    assert len(result.undefined) == 1
+    assert result.undefined[0].candidate_id == "sub-002"
+    assert result.undefined[0].score is None
+
+    assert len(result.errors) == 1
+    assert result.errors[0].candidate_id == "sub-003"
+    assert result.errors[0].explanation
+
+
+def test_invalid_submission(
+    submission_input: SubmissionInput,
+    context: AnalysisContext,
+) -> None:
+    service = SimilarityService(InMemorySubmissionRepository())
+
+    submission = replace(
+        to_domain(submission_input),
+        code="def broken(:",
+    )
+
+    with pytest.raises(InvalidSourceError):
+        service.compare(submission, context)
+
+
+def test_cache_configuration_change(
+    submission_input: SubmissionInput,
+    context: AnalysisContext,
+) -> None:
+    repository = InMemorySubmissionRepository()
+    service = SimilarityService(repository)
+
+    submission = replace(
+        to_domain(submission_input),
+        code="a = b + c",
+    )
+
+    repository.add(submission)
+
+    repository.add(replace(
+        submission,
+        submission_id="sub-002",
+        student_id="student-002",
+    ))
+
+    first = service.compare(submission, context)
+
+    assert first.matches[0].score == 1.0
+
+    changed_context = replace(
+        context,
+        assignment=replace(
+            context.assignment,
+            allowed_template="a = b + c",
+        ),
+    )
+
+    second = service.compare(submission, changed_context)
+
+    assert not second.matches
+    assert len(second.undefined) == 1
+    assert second.undefined[0].score is None
+
+
+def test_invalid_k(
+    submission_input: SubmissionInput,
+    context: AnalysisContext,
+) -> None:
+    service = SimilarityService(InMemorySubmissionRepository())
+    submission = to_domain(submission_input)
+
+    with pytest.raises(ValueError):
+        service.compare(submission, context, k=0)
