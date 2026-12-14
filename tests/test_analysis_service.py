@@ -121,6 +121,7 @@ def test_analyzer_error(submission, repository, context):
         ("evidence", {"end_line": 99999}),
         ("evidence", {"start_line": 1.0}),
         ("evidence", {"start_line": True}),
+        ("evidence", {"submission_id": "unknown"}),
     ],
 )
 def test_invalid_report(submission, repository, context, target, changes):

@@ -9,8 +9,9 @@ from onlineschool.domain import (
     Finding,
     Submission,
 )
-from onlineschool.features import template_ranges
+from onlineschool.features import InvalidSourceError, template_ranges
 from onlineschool.hashing import stable_hash, submission_hash
+from onlineschool.services.similarity import SimilarityService
 
 
 class Analyzer(ABC):
@@ -151,6 +152,77 @@ class TemplateAnalyzer(Analyzer):
             submission,
             context,
             (finding,),
+        )
+
+
+class SimilarityAnalyzer(Analyzer):
+    analyzer_id = "similarity"
+    analyzer_version = "1.0"
+
+    def __init__(self, service: SimilarityService) -> None:
+        self._service = service
+
+    def analyze(
+        self,
+        submission: Submission,
+        context: AnalysisContext,
+    ) -> AnalysisReport:
+        try:
+            result = self._service.compare(submission, context)
+        except InvalidSourceError as exc:
+            finding = Finding(
+                kind="processing_error",
+                score=None,
+                evidence=(),
+                explanation=str(exc),
+            )
+
+            return self._make_report(
+                submission,
+                context,
+                (finding,),
+            )
+
+        findings = [
+            Finding(
+                kind="similarity",
+                score=match.score,
+                evidence=match.evidence,
+                explanation=match.explanation,
+                candidate_id=match.candidate_id,
+            )
+            for match in (*result.matches, *result.undefined)
+        ]
+
+        findings.extend(
+            Finding(
+                kind="processing_error",
+                score=None,
+                evidence=(),
+                explanation=error.explanation,
+                candidate_id=error.candidate_id,
+            )
+            for error in result.errors
+        )
+
+        if not findings:
+            findings.append(
+                Finding(
+                    kind="similarity",
+                    score=None,
+                    evidence=(),
+                    explanation=(
+                        "Положительные совпадения не найдены. "
+                        f"Выполнено сравнений: "
+                        f"{result.comparison_count}."
+                    ),
+                )
+            )
+
+        return self._make_report(
+            submission,
+            context,
+            tuple(findings),
         )
 
 # endregion

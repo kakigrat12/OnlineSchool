@@ -5,10 +5,15 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from onlineschool.adapter import SubmissionTestAdapter
-from onlineschool.analyzers import LengthAnalyzer, TemplateAnalyzer
+from onlineschool.analyzers import (
+    LengthAnalyzer,
+    SimilarityAnalyzer,
+    TemplateAnalyzer,
+)
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.services.submission import SubmissionService
 from onlineschool.services.analysis import AnalysisService
+from onlineschool.services.similarity import SimilarityService
 from onlineschool.sources import SubmissionSource, JSONLSource
 
 
@@ -40,9 +45,14 @@ def build_application(config_path: Path) -> Application:
         config_path.read_text(encoding="utf-8")
     )
 
+    repository = InMemorySubmissionRepository()
+
     factories = {
         "length": LengthAnalyzer,
         "template": TemplateAnalyzer,
+        "similarity": lambda: SimilarityAnalyzer(
+            SimilarityService(repository)
+        ),
     }
 
     unknown = set(config.analyzers) - factories.keys()
@@ -58,7 +68,6 @@ def build_application(config_path: Path) -> Application:
     if not source_path.is_file():
         raise ValueError(f"Файл не найден: {source_path}")
 
-    repository = InMemorySubmissionRepository()
     analyzers = {key: factories[key]() for key in config.analyzers}
 
     return Application(

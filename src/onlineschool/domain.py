@@ -48,6 +48,7 @@ class Finding:
     score: float | None
     evidence: tuple[Evidence, ...]
     explanation: str
+    candidate_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +74,7 @@ class AnalysisContext:
             "assignment": asdict(self.assignment),
             "config_version": self.config_version,
         }
+
 
 @dataclass(frozen=True, slots=True)
 class SimilarityResult:

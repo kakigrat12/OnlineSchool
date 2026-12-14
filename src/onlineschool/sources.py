@@ -3,9 +3,9 @@ from collections.abc import Iterable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from onlineschool.parser import decode_json
 
 from onlineschool.errors import SubmissionError
+from onlineschool.parser import decode_json
 
 
 @dataclass(frozen=True, slots=True)

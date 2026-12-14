@@ -58,8 +58,8 @@ class AnalysisService:
         return report
 
 
-    @staticmethod
     def _validate_report(
+        self,
         report: AnalysisReport,
         submission: Submission,
         context: AnalysisContext,
@@ -97,11 +97,6 @@ class AnalysisService:
         if created_at.tzinfo is None or created_at.utcoffset() is None:
             raise AnalysisError("invalid_report", "Отсутствует часовой пояс")
 
-        line_counts = {
-            "text": len(submission.text.splitlines()),
-            "code": len(submission.code.splitlines()),
-        }
-
         for finding in report.findings:
             if finding.kind not in {
                 "similarity", "rubric_feedback", "processing_error"
@@ -119,13 +114,61 @@ class AnalysisService:
             if not isinstance(finding.explanation, str) or not finding.explanation.strip():
                 raise AnalysisError("invalid_report", "Отсутствует пояснение")
 
-            for evidence in finding.evidence:
+            allowed_submissions = {
+                submission.submission_id: submission,
+            }
+
+            if finding.candidate_id is not None:
+                candidate = self._repository.get(
+                    finding.candidate_id
+                )
+
                 if (
-                    evidence.submission_id != submission.submission_id
-                    or evidence.field not in line_counts
+                    finding.kind not in (
+                        "similarity", "processing_error"
+                    )
+                    or candidate is None
+                    or candidate.submission_id
+                        == submission.submission_id
+                    or candidate.assignment_id
+                        != submission.assignment_id
+                    or candidate.student_id
+                        == submission.student_id
+                ):
+                    raise AnalysisError(
+                        "invalid_report",
+                        "Некорректная работа-кандидат",
+                    )
+
+                allowed_submissions[
+                    candidate.submission_id
+                ] = candidate
+
+            for evidence in finding.evidence:
+                source = allowed_submissions.get(
+                    evidence.submission_id
+                )
+
+                if source is None:
+                    raise AnalysisError(
+                        "invalid_report",
+                        "Неизвестная работа в Evidence",
+                    )
+
+                line_counts = {
+                    "text": len(source.text.splitlines()),
+                    "code": len(source.code.splitlines()),
+                }
+
+                if (
+                    evidence.field not in line_counts
                     or type(evidence.start_line) is not int
                     or type(evidence.end_line) is not int
-                    or not 1 <= evidence.start_line <= evidence.end_line
+                    or not 1 <= evidence.start_line
+                        <= evidence.end_line
                         <= line_counts[evidence.field]
                 ):
-                    raise AnalysisError("invalid_report", "Некорректный Evidence")
+                    raise AnalysisError(
+                        "invalid_report",
+                        "Некорректный Evidence",
+                    )

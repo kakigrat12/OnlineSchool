@@ -120,6 +120,7 @@ def test_accept_payload_rejects_wrong_type(
     assert repository.get(submission_input.submission_id) is None
     assert payload == before
 
+
 def test_get_by_assignment(
     submission_input: SubmissionInput,
 ) -> None:
