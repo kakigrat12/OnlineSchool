@@ -28,3 +28,7 @@ class AnalysisError(Exception):
 
 class QueueFullError(Exception):
     pass
+
+
+class IdempotencyConflictError(Exception):
+    pass

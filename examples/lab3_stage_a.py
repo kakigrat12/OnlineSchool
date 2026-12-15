@@ -35,17 +35,16 @@ async def measure(workers: int) -> tuple[float, int]:
         return perf_counter() - start, errors
 
     jobs = InMemoryJobRepository()
-    executor = JobExecutor(app.analysis_service, jobs, workers, BATCH_SIZE, 10)
-    service = JobService(app.analysis_service, jobs, executor)
+    executor = JobExecutor(app.analysis_service, jobs.transaction, workers, BATCH_SIZE, 10)
+    service = JobService(app.analysis_service, jobs.transaction, executor)
     await executor.start()
     try:
         start = perf_counter()
-        batch = [service.submit(sid, "similarity", context) for sid in ids]
+        batch = [await service.submit(sid, "similarity", context) for sid in ids]
         await executor.join()
         elapsed = perf_counter() - start
-        errors = sum(
-            service.get(job.job_id).status != JobStatus.SUCCEEDED for job in batch
-        )
+        results = [await service.get(job.job_id) for job in batch]
+        errors = sum(job.status != JobStatus.SUCCEEDED for job in results)
         return elapsed, errors
     finally:
         await executor.stop()

@@ -58,13 +58,9 @@ def load_assignment(path: Path) -> Assignment:
     )
 
 
-def build_application(config_path: Path) -> Application:
-    config = AppConfig.model_validate_json(
-        config_path.read_text(encoding="utf-8")
-    )
-
-    repository = InMemorySubmissionRepository()
-
+def build_analysis_service(
+    repository: InMemorySubmissionRepository, analyzer_ids: list[str]
+) -> AnalysisService:
     factories = {
         "length": LengthAnalyzer,
         "template": TemplateAnalyzer,
@@ -73,25 +69,36 @@ def build_application(config_path: Path) -> Application:
         ),
     }
 
-    unknown = set(config.analyzers) - factories.keys()
+    unknown = set(analyzer_ids) - factories.keys()
 
     if unknown:
         raise ValueError(f"Неизвестные анализаторы: {unknown}")
 
-    if len(config.analyzers) != len(set(config.analyzers)):
+    if len(analyzer_ids) != len(set(analyzer_ids)):
         raise ValueError("Повторяющиеся анализаторы")
+
+    analyzers = {key: factories[key]() for key in analyzer_ids}
+    return AnalysisService(repository, analyzers)
+
+
+def build_application(config_path: Path) -> Application:
+    config = AppConfig.model_validate_json(
+        config_path.read_text(encoding="utf-8")
+    )
+
+    repository = InMemorySubmissionRepository()
+
+    analysis_service = build_analysis_service(repository, config.analyzers)
 
     source_path = config_path.parent / config.source.path
 
     if not source_path.is_file():
         raise ValueError(f"Файл не найден: {source_path}")
 
-    analyzers = {key: factories[key]() for key in config.analyzers}
-    analysis_service = AnalysisService(repository, analyzers)
     jobs = InMemoryJobRepository()
     executor = JobExecutor(
         analysis_service,
-        jobs,
+        jobs.transaction,
         config.concurrency_limit,
         config.queue_limit,
         config.timeout_seconds,
@@ -100,7 +107,7 @@ def build_application(config_path: Path) -> Application:
     return Application(
         adapter=SubmissionTestAdapter(SubmissionService(repository)),
         analysis_service=analysis_service,
-        job_service=JobService(analysis_service, jobs, executor),
+        job_service=JobService(analysis_service, jobs.transaction, executor),
         executor=executor,
         source=JSONLSource(source_path),
         analyzer_ids=tuple(config.analyzers),
