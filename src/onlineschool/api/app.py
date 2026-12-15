@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from onlineschool.api.auth import load_principals
 from onlineschool.api.routes import router
-from onlineschool.configuration import AppConfig, load_assignments
+from onlineschool.configuration import AnalysisConfig, load_assignments
 from onlineschool.database.backend import postgres_jobs
 from onlineschool.database.session import create_session_factory
 from onlineschool.domain import AnalysisContext
@@ -28,7 +28,9 @@ ROOT = Path(__file__).resolve().parents[3]
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.principals = load_principals(ROOT / "auth.local.json")
-    config = AppConfig.model_validate_json((ROOT / "config.json").read_text(encoding="utf-8"))
+    config = AnalysisConfig.model_validate_json(
+        (ROOT / "config.api.json").read_text(encoding="utf-8")
+    )
     assignments = load_assignments(ROOT / "data/assignments.json")
     contexts = {item.assignment_id: AnalysisContext(item) for item in assignments}
     engine = create_async_engine(os.environ["DATABASE_URL"])

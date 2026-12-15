@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable
 
-from onlineschool.domain import AnalysisContext, AnalysisJob, AnalysisReport, JobStatus
+from onlineschool.domain import AnalysisContext, AnalysisJob, AnalysisReport, JobStatus, Submission
 from onlineschool.errors import AnalysisError, JobNotFoundError
 from onlineschool.execution import JobExecutor
 from onlineschool.repository import JobTransaction
@@ -13,33 +13,35 @@ class JobService:
         analysis_service: AnalysisService,
         transaction: JobTransaction,
         executor: JobExecutor,
-        load_submission: Callable[[str], Awaitable[None]] | None = None,
+        load_submission: Callable[[Submission | str], Awaitable[None]] | None = None,
     ) -> None:
         self._analysis_service = analysis_service
         self._transaction = transaction
         self._load_submission = load_submission
         self._executor = executor
 
-    async def _submission_hash(
-        self, submission_id: str, analyzer_id: str, context: AnalysisContext
-    ) -> str:
+    async def _resolve_submission(
+        self, source: Submission | str, analyzer_id: str, context: AnalysisContext
+    ) -> Submission:
         if self._load_submission is not None:
-            await self._load_submission(submission_id)
+            await self._load_submission(source)
+        submission_id = source.submission_id if isinstance(source, Submission) else source
         submission, _ = self._analysis_service.resolve_inputs(
             submission_id, analyzer_id, context
         )
-        return submission.content_hash
+        return submission
 
     async def submit(
         self,
-        submission_id: str,
+        submission: Submission | str,
         analyzer_id: str,
         context: AnalysisContext,
         idempotency_key: str | None = None,
     ) -> AnalysisJob:
+        submission = await self._resolve_submission(submission, analyzer_id, context)
         job = AnalysisJob(
-            submission_id=submission_id,
-            submission_hash=await self._submission_hash(submission_id, analyzer_id, context),
+            submission_id=submission.submission_id,
+            submission_hash=submission.content_hash,
             analyzer_id=analyzer_id,
             config_hash=context.config_hash,
         )
@@ -55,13 +57,13 @@ class JobService:
             error = "config_mismatch"
         else:
             try:
-                content_hash = await self._submission_hash(
+                submission = await self._resolve_submission(
                     job.submission_id, job.analyzer_id, context
                 )
             except AnalysisError as exc:
                 error = exc.code
             else:
-                if content_hash == job.submission_hash:
+                if submission.content_hash == job.submission_hash:
                     await self._executor.restore(job, context)
                     return
                 error = "submission_mismatch"

@@ -78,7 +78,7 @@ async def submit_analysis(
 ) -> AnalysisJob:
     context = get_context(request, submission.assignment_id)
     return await jobs.submit(
-        submission.submission_id, payload.analyzer_id, context, payload.idempotency_key
+        submission, payload.analyzer_id, context, payload.idempotency_key
     )
 
 

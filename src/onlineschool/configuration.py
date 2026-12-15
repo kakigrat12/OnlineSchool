@@ -28,15 +28,18 @@ class SourceConfig(BaseModel):
     path: str
 
 
-class AppConfig(BaseModel):
+class AnalysisConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    repository: Literal["memory"]
-    source: SourceConfig
     analyzers: list[str] = Field(min_length=1)
     concurrency_limit: int = 3
     queue_limit: int = 20
     timeout_seconds: float = 10.0
+
+
+class AppConfig(AnalysisConfig):
+    repository: Literal["memory"]
+    source: SourceConfig
 
 
 @dataclass(frozen=True, slots=True)

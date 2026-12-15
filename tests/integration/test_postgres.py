@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from onlineschool.analysis.analyzers import LengthAnalyzer
-from onlineschool.configuration import AppConfig
+from onlineschool.configuration import AnalysisConfig
 from onlineschool.database.backend import build_postgres_jobs, postgres_jobs
 from onlineschool.database.jobs import SqlJobRepository
 from onlineschool.database.session import create_session_factory
@@ -18,10 +18,7 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture
 def config():
-    return AppConfig(
-        repository="memory", source={"type": "jsonl", "path": ""},
-        analyzers=["length"], queue_limit=1,
-    )
+    return AnalysisConfig(analyzers=["length"], queue_limit=1)
 
 
 @pytest.fixture
