@@ -23,4 +23,8 @@ async def migrate() -> None:
         await engine.dispose()
 
 
-asyncio.run(migrate())
+connection = context.config.attributes.get("connection")
+if connection is None:
+    asyncio.run(migrate())
+else:
+    run_migrations(connection)
