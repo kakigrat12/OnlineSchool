@@ -82,10 +82,22 @@ def test_top_k(
         ("sub-003", 0.5),
     ]
 
+    indexed = service.compare(
+        submission, context, k=2, use_index=True,
+    )
+
+    assert indexed == replace(result, comparison_count=2)
+
     result = service.compare(submission, context, k=1)
 
     assert len(result.matches) == 1
     assert result.matches[0].candidate_id == "sub-002"
+
+    indexed = service.compare(
+        submission, context, k=1, use_index=True,
+    )
+
+    assert indexed == replace(result, comparison_count=2)
 
 
 def test_invalid_and_empty_candidates(
@@ -129,6 +141,10 @@ def test_invalid_and_empty_candidates(
     assert result.errors[0].candidate_id == "sub-003"
     assert result.errors[0].explanation
 
+    assert service.compare(
+        submission, context, use_index=True,
+    ) == result
+
 
 def test_invalid_submission(
     submission_input: SubmissionInput,
@@ -145,9 +161,11 @@ def test_invalid_submission(
         service.compare(submission, context)
 
 
+@pytest.mark.parametrize("use_index", [False, True])
 def test_cache_configuration_change(
     submission_input: SubmissionInput,
     context: AnalysisContext,
+    use_index: bool,
 ) -> None:
     repository = InMemorySubmissionRepository()
     service = SimilarityService(repository)
@@ -165,7 +183,9 @@ def test_cache_configuration_change(
         student_id="student-002",
     ))
 
-    first = service.compare(submission, context)
+    first = service.compare(
+        submission, context, use_index=use_index,
+    )
 
     assert first.matches[0].score == 1.0
 
@@ -177,11 +197,47 @@ def test_cache_configuration_change(
         ),
     )
 
-    second = service.compare(submission, changed_context)
+    second = service.compare(
+        submission, changed_context, use_index=use_index,
+    )
 
     assert not second.matches
     assert len(second.undefined) == 1
     assert second.undefined[0].score is None
+
+
+def test_index_corpus_change(
+    submission_input: SubmissionInput,
+    context: AnalysisContext,
+) -> None:
+    repository = InMemorySubmissionRepository()
+    service = SimilarityService(repository)
+
+    submission = replace(
+        to_domain(submission_input),
+        code="a = b + c",
+    )
+    repository.add(submission)
+
+    first = service.compare(
+        submission, context, use_index=True,
+    )
+
+    assert not first.matches
+
+    repository.add(replace(
+        submission,
+        submission_id="sub-002",
+        student_id="student-002",
+    ))
+
+    second = service.compare(
+        submission, context, use_index=True,
+    )
+
+    assert len(second.matches) == 1
+    assert second.matches[0].candidate_id == "sub-002"
+    assert second.matches[0].score == 1.0
 
 
 def test_repeated_search_reuses_submission_hashes(
