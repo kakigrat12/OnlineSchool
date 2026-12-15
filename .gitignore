@@ -11,6 +11,9 @@ venv/
 # Testing
 .pytest_cache/
 
+# Local PostgreSQL data
+/.postgres/
+
 # IDE
 .idea/
 .vscode/
