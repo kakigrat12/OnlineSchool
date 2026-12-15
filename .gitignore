@@ -11,6 +11,10 @@ venv/
 # Testing
 .pytest_cache/
 
+# Local PostgreSQL data
+/.postgres/
+/auth.local.json
+
 # IDE
 .idea/
 .vscode/

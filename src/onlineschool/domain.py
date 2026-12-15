@@ -6,6 +6,7 @@ from threading import Event
 from typing import Literal
 from uuid import uuid4
 
+from onlineschool.errors import JobStateError
 from onlineschool.hashing import stable_hash
 
 
@@ -92,6 +93,13 @@ class AnalysisJob:
     finished_at: datetime | None = None
     error_code: str | None = None
 
+    def matches_request(self, other: "AnalysisJob") -> bool:
+        return (
+            self.submission_hash == other.submission_hash
+            and self.analyzer_id == other.analyzer_id
+            and self.config_hash == other.config_hash
+        )
+
     def start(self) -> "AnalysisJob":
         if self.status != JobStatus.QUEUED:
             raise ValueError("Задание не ожидает выполнения")
@@ -116,10 +124,12 @@ class AnalysisJob:
             raise ValueError("Недопустимый конечный статус")
 
         if self.status == JobStatus.QUEUED:
-            if status != JobStatus.CANCELLED:
-                raise ValueError("Ожидающее задание можно только отменить")
+            if status != JobStatus.CANCELLED and not (
+                status == JobStatus.FAILED and error_code
+            ):
+                raise ValueError("До запуска допустима отмена или ошибка подготовки")
         elif self.status != JobStatus.RUNNING:
-            raise ValueError("Задание уже завершено")
+            raise JobStateError("Задание уже завершено")
 
         return replace(
             self,

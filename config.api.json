@@ -1,0 +1,6 @@
+{
+    "analyzers": ["length", "template", "similarity"],
+    "concurrency_limit": 3,
+    "queue_limit": 20,
+    "timeout_seconds": 10
+}

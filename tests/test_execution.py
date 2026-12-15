@@ -1,12 +1,13 @@
 import asyncio
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from threading import Event, Lock
 
 import pytest
 
 from onlineschool.analysis.analyzers import Analyzer
 from onlineschool.domain import AnalysisContext, Assignment, JobStatus
-from onlineschool.errors import QueueFullError
+from onlineschool.errors import IdempotencyConflictError, QueueFullError
 from onlineschool.execution import JobExecutor
 from onlineschool.ingestion.mappers import to_domain
 from onlineschool.repository import InMemoryJobRepository, InMemorySubmissionRepository
@@ -65,11 +66,13 @@ def execution(submission_input):
         analyzer = ControlledAnalyzer(limit)
         analysis = AnalysisService(submissions, {analyzer.analyzer_id: analyzer})
         jobs = InMemoryJobRepository()
-        executor = JobExecutor(analysis, jobs, limit, queue, timeout)
-        service = JobService(analysis, jobs, executor)
+        executor = JobExecutor(analysis, jobs.transaction, limit, queue, timeout)
+        service = JobService(analysis, jobs.transaction, executor)
 
-        def submit():
-            return service.submit(submission.submission_id, analyzer.analyzer_id, context)
+        def submit(key=None, **changes):
+            return service.submit(
+                submission.submission_id, analyzer.analyzer_id, replace(context, **changes), key
+            )
 
         tasks = asyncio.all_tasks()
         await executor.start()
@@ -87,11 +90,12 @@ def execution(submission_input):
 def test_concurrency_limit(execution):
     async def run():
         async with execution(limit=3) as (analyzer, service, submit):
-            jobs = [submit() for _ in range(20)]
+            jobs = [await submit() for _ in range(20)]
             assert await asyncio.to_thread(analyzer.ready.wait, 2)
 
         assert analyzer.peak == 3
-        assert all(service.get(job.job_id).status == JobStatus.SUCCEEDED for job in jobs)
+        for job in jobs:
+            assert (await service.get(job.job_id)).status == JobStatus.SUCCEEDED
 
     asyncio.run(run())
 
@@ -99,13 +103,14 @@ def test_concurrency_limit(execution):
 def test_queue_overflow(execution):
     async def run():
         async with execution(queue=1) as (analyzer, service, submit):
-            submit()
+            await submit()
             assert await asyncio.to_thread(analyzer.ready.wait, 2)
-            waiting = submit()
+            waiting = await submit("waiting")
+            assert await submit("waiting") == waiting
             with pytest.raises(QueueFullError):
-                submit()
+                await submit()
 
-        report = service.get_report(waiting.job_id)
+        report = await service.get_report(waiting.job_id)
         assert report.submission_hash == waiting.submission_hash
 
     asyncio.run(run())
@@ -114,12 +119,12 @@ def test_queue_overflow(execution):
 def test_cancel_queued(execution):
     async def run():
         async with execution() as (analyzer, service, submit):
-            job = submit()
-            service.cancel(job.job_id)
+            job = await submit()
+            await service.cancel(job.job_id)
 
         assert analyzer.calls == 0
-        assert service.get(job.job_id).status == JobStatus.CANCELLED
-        assert service.get(job.job_id).started_at is None
+        assert (await service.get(job.job_id)).status == JobStatus.CANCELLED
+        assert (await service.get(job.job_id)).started_at is None
 
     asyncio.run(run())
 
@@ -128,13 +133,13 @@ def test_cancel_running(execution):
     async def run():
         async with execution() as (analyzer, service, submit):
             analyzer.wait_for_cancel = True
-            job = submit()
+            job = await submit()
             assert await asyncio.to_thread(analyzer.ready.wait, 2)
-            service.cancel(job.job_id)
+            await service.cancel(job.job_id)
 
         assert analyzer.cancel_received
-        assert service.get(job.job_id).status == JobStatus.CANCELLED
-        assert service.get_report(job.job_id) is None
+        assert (await service.get(job.job_id)).status == JobStatus.CANCELLED
+        assert await service.get_report(job.job_id) is None
 
     asyncio.run(run())
 
@@ -143,11 +148,11 @@ def test_timeout(execution):
     async def run():
         async with execution(timeout=0.1) as (analyzer, service, submit):
             analyzer.wait_for_cancel = True
-            job = submit()
+            job = await submit()
 
         assert analyzer.cancel_received
-        assert service.get(job.job_id).status == JobStatus.TIMED_OUT
-        assert service.get_report(job.job_id) is None
+        assert (await service.get(job.job_id)).status == JobStatus.TIMED_OUT
+        assert await service.get_report(job.job_id) is None
 
     asyncio.run(run())
 
@@ -156,12 +161,28 @@ def test_analyzer_failure(execution):
     async def run():
         async with execution() as (analyzer, service, submit):
             analyzer.fail_first = True
-            failed = submit()
-            next_job = submit()
+            failed = await submit()
+            next_job = await submit()
 
-        result = service.get(failed.job_id)
+        result = await service.get(failed.job_id)
         assert result.status == JobStatus.FAILED
         assert result.error_code == "analyzer_failed"
-        assert service.get_report(next_job.job_id) is not None
+        assert next_job.attempt_no == 2
+        assert await service.get_report(next_job.job_id) is not None
+
+    asyncio.run(run())
+
+
+def test_idempotency_key(execution):
+    async def run():
+        async with execution() as (analyzer, service, submit):
+            first = await submit("request")
+            assert await submit("request") == first
+
+            with pytest.raises(IdempotencyConflictError):
+                await submit("request", use_index=False)
+
+        assert analyzer.calls == 1
+        assert await service.get_report(first.job_id) is not None
 
     asyncio.run(run())
