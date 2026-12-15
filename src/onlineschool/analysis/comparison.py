@@ -5,6 +5,13 @@ from onlineschool.analysis.features import CodeFeatures
 EVIDENCE_LIMIT = 3
 
 
+def requires_review(
+    score: float | None,
+    threshold: float,
+) -> bool:
+    return score is not None and score >= threshold
+
+
 def compare_features(
     submission_id: str,
     candidate_id: str,
