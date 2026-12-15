@@ -7,7 +7,9 @@ from dataclasses import replace
 from threading import Event
 
 from onlineschool.domain import AnalysisContext, AnalysisJob, AnalysisReport, JobStatus
-from onlineschool.errors import AnalysisError, IdempotencyConflictError, QueueFullError
+from onlineschool.errors import (
+    AnalysisError, IdempotencyConflictError, JobNotFoundError, QueueFullError,
+)
 from onlineschool.repository import JobTransaction
 from onlineschool.services.analysis import AnalysisService
 
@@ -108,7 +110,7 @@ class JobExecutor:
             async with self._transaction() as jobs:
                 job = await jobs.get(job_id)
                 if job is None:
-                    raise ValueError("Задание не найдено")
+                    raise JobNotFoundError("Задание не найдено")
                 await jobs.update(job.finish(JobStatus.CANCELLED))
 
             if job_id in self._cancellations:

@@ -1,0 +1,20 @@
+{
+    "<student-token>": {
+        "user_id": "student-001",
+        "role": "student"
+    },
+    "<second-student-token>": {
+        "user_id": "student-002",
+        "role": "student"
+    },
+    "<teacher-token>": {
+        "user_id": "teacher-001",
+        "role": "teacher",
+        "assignment_ids": ["assignment-01"]
+    },
+    "<second-teacher-token>": {
+        "user_id": "teacher-002",
+        "role": "teacher",
+        "assignment_ids": ["assignment-02"]
+    }
+}

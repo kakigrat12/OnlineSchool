@@ -11,7 +11,12 @@ dependencies = [
     "sqlalchemy[asyncio]>=2,<3",
     "asyncpg",
     "alembic",
+    "fastapi",
+    "uvicorn",
 ]
+
+[project.optional-dependencies]
+test = ["pytest", "httpx", "anyio"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

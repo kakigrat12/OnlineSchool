@@ -32,3 +32,11 @@ class QueueFullError(Exception):
 
 class IdempotencyConflictError(Exception):
     pass
+
+
+class JobNotFoundError(ValueError):
+    pass
+
+
+class JobStateError(ValueError):
+    pass

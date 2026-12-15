@@ -49,13 +49,19 @@ class Application:
     analyzer_ids: tuple[str, ...]
 
 
+def load_assignments(path: Path) -> list[Assignment]:
+    return [
+        Assignment(
+            assignment_id=raw["assignment_id"],
+            allowed_template=raw["allowed_template"],
+            requirements=tuple(raw["requirements"]),
+        )
+        for raw in json.loads(path.read_text(encoding="utf-8"))
+    ]
+
+
 def load_assignment(path: Path) -> Assignment:
-    raw = json.loads(path.read_text(encoding="utf-8"))[0]
-    return Assignment(
-        assignment_id=raw["assignment_id"],
-        allowed_template=raw["allowed_template"],
-        requirements=tuple(raw["requirements"]),
-    )
+    return load_assignments(path)[0]
 
 
 def build_analysis_service(

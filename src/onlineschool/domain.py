@@ -6,6 +6,7 @@ from threading import Event
 from typing import Literal
 from uuid import uuid4
 
+from onlineschool.errors import JobStateError
 from onlineschool.hashing import stable_hash
 
 
@@ -128,7 +129,7 @@ class AnalysisJob:
             ):
                 raise ValueError("До запуска допустима отмена или ошибка подготовки")
         elif self.status != JobStatus.RUNNING:
-            raise ValueError("Задание уже завершено")
+            raise JobStateError("Задание уже завершено")
 
         return replace(
             self,

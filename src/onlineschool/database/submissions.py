@@ -1,6 +1,7 @@
 from dataclasses import asdict
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from onlineschool.database.models import SubmissionModel
@@ -13,10 +14,14 @@ class SqlSubmissionRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def add(self, submission: Submission) -> None:
-        model = SubmissionModel(**asdict(submission), content_hash=submission.content_hash)
-        self._session.add(model)
-        await self._session.flush()
+    async def add(self, submission: Submission) -> bool:
+        query = (
+            insert(SubmissionModel)
+            .values(**asdict(submission), content_hash=submission.content_hash)
+            .on_conflict_do_nothing(index_elements=[SubmissionModel.submission_id])
+            .returning(SubmissionModel.submission_id)
+        )
+        return await self._session.scalar(query) is not None
 
     async def get(self, submission_id: str) -> Submission | None:
         model = await self._session.get(SubmissionModel, submission_id)

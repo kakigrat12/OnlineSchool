@@ -1,7 +1,7 @@
 from collections.abc import Awaitable, Callable
 
 from onlineschool.domain import AnalysisContext, AnalysisJob, AnalysisReport, JobStatus
-from onlineschool.errors import AnalysisError
+from onlineschool.errors import AnalysisError, JobNotFoundError
 from onlineschool.execution import JobExecutor
 from onlineschool.repository import JobTransaction
 from onlineschool.services.analysis import AnalysisService
@@ -73,7 +73,7 @@ class JobService:
         async with self._transaction() as jobs:
             job = await jobs.get(job_id)
         if job is None:
-            raise ValueError("Задание не найдено")
+            raise JobNotFoundError("Задание не найдено")
         return job
 
     async def cancel(self, job_id: str) -> None:
