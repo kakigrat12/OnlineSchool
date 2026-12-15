@@ -1,5 +1,6 @@
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from threading import RLock
 
 from onlineschool.domain import (
     AnalysisContext,
@@ -34,6 +35,7 @@ class _IndexSnapshot:
 class SimilarityService:
     def __init__(self, repository: SubmissionRepository) -> None:
         self._repository = repository
+        self._cache_lock = RLock()
         self._feature_cache: dict[tuple[str, str], CodeFeatures | str] = {}
         self._index_cache: dict[str, _IndexSnapshot] = {}
 
@@ -44,17 +46,20 @@ class SimilarityService:
     ) -> CodeFeatures:
         key = (submission.content_hash, context.feature_config_hash)
 
-        if key not in self._feature_cache:
-            try:
-                self._feature_cache[key] = extract_features(
-                    submission.code,
-                    context.assignment.allowed_template,
-                )
-            except InvalidSourceError as exc:
-                self._feature_cache[key] = str(exc)
-                raise
+        with self._cache_lock:
+            context.check_cancelled()
+            if key not in self._feature_cache:
+                try:
+                    self._feature_cache[key] = extract_features(
+                        submission.code,
+                        context.assignment.allowed_template,
+                        context.check_cancelled,
+                    )
+                except InvalidSourceError as exc:
+                    self._feature_cache[key] = str(exc)
+                    raise
 
-        features = self._feature_cache[key]
+            features = self._feature_cache[key]
 
         if isinstance(features, str):
             raise InvalidSourceError(features)
@@ -170,11 +175,14 @@ class SimilarityService:
         selected_ids = None
         if use_index:
             candidates = tuple(candidates)
-            snapshot = self._get_index(candidates, context)
+            # При построении индекса повторно обращаемся к кешу признаков.
+            with self._cache_lock:
+                snapshot = self._get_index(candidates, context)
             selected_ids = snapshot.index.candidate_ids(features)
             selected_ids.update(snapshot.invalid_ids)
 
         for candidate in candidates:
+            context.check_cancelled()
             if candidate.submission_id == submission.submission_id:
                 continue
             if candidate.student_id == submission.student_id:

@@ -12,7 +12,9 @@ from onlineschool.analysis.analyzers import (
     SimilarityAnalyzer,
     TemplateAnalyzer,
 )
-from onlineschool.repository import InMemorySubmissionRepository
+from onlineschool.execution import JobExecutor
+from onlineschool.repository import InMemoryJobRepository, InMemorySubmissionRepository
+from onlineschool.services.jobs import JobService
 from onlineschool.services.submission import SubmissionService
 from onlineschool.services.analysis import AnalysisService
 from onlineschool.services.similarity import SimilarityService
@@ -32,12 +34,17 @@ class AppConfig(BaseModel):
     repository: Literal["memory"]
     source: SourceConfig
     analyzers: list[str] = Field(min_length=1)
+    concurrency_limit: int = 3
+    queue_limit: int = 20
+    timeout_seconds: float = 10.0
 
 
 @dataclass(frozen=True, slots=True)
 class Application:
     adapter: SubmissionTestAdapter
     analysis_service: AnalysisService
+    job_service: JobService
+    executor: JobExecutor
     source: SubmissionSource
     analyzer_ids: tuple[str, ...]
 
@@ -80,10 +87,21 @@ def build_application(config_path: Path) -> Application:
         raise ValueError(f"Файл не найден: {source_path}")
 
     analyzers = {key: factories[key]() for key in config.analyzers}
+    analysis_service = AnalysisService(repository, analyzers)
+    jobs = InMemoryJobRepository()
+    executor = JobExecutor(
+        analysis_service,
+        jobs,
+        config.concurrency_limit,
+        config.queue_limit,
+        config.timeout_seconds,
+    )
 
     return Application(
         adapter=SubmissionTestAdapter(SubmissionService(repository)),
-        analysis_service=AnalysisService(repository, analyzers),
+        analysis_service=analysis_service,
+        job_service=JobService(analysis_service, jobs, executor),
+        executor=executor,
         source=JSONLSource(source_path),
         analyzer_ids=tuple(config.analyzers),
     )

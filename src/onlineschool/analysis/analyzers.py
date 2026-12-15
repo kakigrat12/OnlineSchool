@@ -60,20 +60,21 @@ class LengthAnalyzer(Analyzer):
     analyzer_version = "1.0"
 
     @staticmethod
-    def _nonempty_line_numbers(text: str) -> tuple[int, ...]:
-        return tuple(
-            number
-            for number, line in enumerate(text.splitlines(), start=1)
-            if line.strip()
-        )
+    def _nonempty_line_numbers(text: str, context: AnalysisContext) -> tuple[int, ...]:
+        numbers = []
+        for number, line in enumerate(text.splitlines(), start=1):
+            context.check_cancelled()
+            if line.strip():
+                numbers.append(number)
+        return tuple(numbers)
 
     def analyze(
         self,
         submission: Submission,
         context: AnalysisContext,
     ) -> AnalysisReport:
-        text_lines = self._nonempty_line_numbers(submission.text)
-        code_lines = self._nonempty_line_numbers(submission.code)
+        text_lines = self._nonempty_line_numbers(submission.text, context)
+        code_lines = self._nonempty_line_numbers(submission.code, context)
 
         evidence = tuple(
             Evidence(
@@ -119,6 +120,7 @@ class TemplateAnalyzer(Analyzer):
         ranges = template_ranges(
             submission.code,
             context.assignment.allowed_template,
+            context.check_cancelled,
         )
 
         evidence = tuple(

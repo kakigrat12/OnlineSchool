@@ -12,6 +12,7 @@ class SubmissionError(Exception):
             "message": self.message,
         }
 
+
 class AnalysisError(Exception):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -23,3 +24,7 @@ class AnalysisError(Exception):
             "code": self.code,
             "message": self.message,
         }
+
+
+class QueueFullError(Exception):
+    pass

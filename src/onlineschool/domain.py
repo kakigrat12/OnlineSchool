@@ -1,6 +1,10 @@
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, replace
+from datetime import datetime, timezone
+from enum import StrEnum
 from functools import cached_property
+from threading import Event
 from typing import Literal
+from uuid import uuid4
 
 from onlineschool.hashing import stable_hash
 
@@ -61,6 +65,70 @@ class Finding:
     candidate_id: str | None = None
 
 
+class JobStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    TIMED_OUT = "timed_out"
+
+
+@dataclass(frozen=True, slots=True)
+class AnalysisJob:
+    submission_id: str
+    submission_hash: str
+    analyzer_id: str
+    config_hash: str
+
+    job_id: str = field(default_factory=lambda: str(uuid4()))
+    status: JobStatus = JobStatus.QUEUED
+    attempt_no: int = 1
+
+    created_at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    error_code: str | None = None
+
+    def start(self) -> "AnalysisJob":
+        if self.status != JobStatus.QUEUED:
+            raise ValueError("Задание не ожидает выполнения")
+
+        return replace(
+            self,
+            status=JobStatus.RUNNING,
+            started_at=datetime.now(timezone.utc),
+        )
+
+    def finish(
+        self,
+        status: JobStatus,
+        error_code: str | None = None,
+    ) -> "AnalysisJob":
+        if status not in (
+            JobStatus.SUCCEEDED,
+            JobStatus.FAILED,
+            JobStatus.CANCELLED,
+            JobStatus.TIMED_OUT,
+        ):
+            raise ValueError("Недопустимый конечный статус")
+
+        if self.status == JobStatus.QUEUED:
+            if status != JobStatus.CANCELLED:
+                raise ValueError("Ожидающее задание можно только отменить")
+        elif self.status != JobStatus.RUNNING:
+            raise ValueError("Задание уже завершено")
+
+        return replace(
+            self,
+            status=status,
+            finished_at=datetime.now(timezone.utc),
+            error_code=error_code,
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class AnalysisReport:
     report_id: str
@@ -80,6 +148,11 @@ class AnalysisContext:
     config_version: str = "1"
     review_threshold: float | None = None
     use_index: bool = True
+    cancellation: Event | None = field(default=None, compare=False, repr=False)
+
+    def check_cancelled(self) -> None:
+        if self.cancellation is not None and self.cancellation.is_set():
+            raise InterruptedError("Анализ остановлен")
 
     def __post_init__(self) -> None:
         threshold = self.review_threshold

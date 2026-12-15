@@ -1,6 +1,7 @@
 import ast
 import tokenize
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from io import StringIO
 
@@ -36,6 +37,7 @@ class InvalidSourceError(ValueError):
 def template_ranges(
     source: str,
     template: str,
+    check_cancelled: Callable[[], None] | None = None,
 ) -> tuple[LineRange, ...]:
     if not template.strip():
         return ()
@@ -44,18 +46,21 @@ def template_ranges(
     template_lines = template.splitlines()
     width = len(template_lines)
 
-    return tuple(
-        (index + 1, index + width)
-        for index in range(len(source_lines) - width + 1)
-        if source_lines[index:index + width] == template_lines
-    )
+    ranges = []
+    for index in range(len(source_lines) - width + 1):
+        if check_cancelled:
+            check_cancelled()
+        if source_lines[index:index + width] == template_lines:
+            ranges.append((index + 1, index + width))
+    return tuple(ranges)
 
 
 def extract_features(
     source: str,
     template: str,
+    check_cancelled: Callable[[], None] | None = None,
 ) -> CodeFeatures:
-    ranges = template_ranges(source, template)
+    ranges = template_ranges(source, template, check_cancelled)
 
     excluded_lines = {
         line
@@ -74,6 +79,8 @@ def extract_features(
         )
 
         for token in tokens:
+            if check_cancelled:
+                check_cancelled()
             if token.type in SKIP_TOKENS:
                 continue
 

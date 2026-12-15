@@ -21,12 +21,12 @@ class AnalysisService:
         self._repository = repository
         self._analyzers = dict(analyzers)
 
-    def analyze(
+    def resolve_inputs(
         self,
         submission_id: str,
         analyzer_id: str,
         context: AnalysisContext,
-    ) -> AnalysisReport:
+    ) -> tuple[Submission, Analyzer]:
         submission = self._repository.get(submission_id)
 
         if submission is None:
@@ -48,6 +48,16 @@ class AnalysisService:
                 code="analyzer_not_found",
                 message=f"Неизвестный анализатор: {analyzer_id}",
             )
+
+        return submission, analyzer
+
+    def analyze(
+        self,
+        submission_id: str,
+        analyzer_id: str,
+        context: AnalysisContext,
+    ) -> AnalysisReport:
+        submission, analyzer = self.resolve_inputs(submission_id, analyzer_id, context)
 
         try:
             report = analyzer.analyze(submission, context)
