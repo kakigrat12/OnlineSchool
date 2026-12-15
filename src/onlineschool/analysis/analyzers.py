@@ -9,6 +9,7 @@ from onlineschool.domain import (
     Finding,
     Submission,
 )
+from onlineschool.analysis.comparison import requires_review
 from onlineschool.analysis.features import InvalidSourceError, template_ranges
 from onlineschool.hashing import stable_hash, submission_hash
 from onlineschool.services.similarity import SimilarityService
@@ -157,7 +158,7 @@ class TemplateAnalyzer(Analyzer):
 
 class SimilarityAnalyzer(Analyzer):
     analyzer_id = "similarity"
-    analyzer_version = "1.0"
+    analyzer_version = "1.1"
 
     def __init__(self, service: SimilarityService) -> None:
         self._service = service
@@ -168,7 +169,11 @@ class SimilarityAnalyzer(Analyzer):
         context: AnalysisContext,
     ) -> AnalysisReport:
         try:
-            result = self._service.compare(submission, context)
+            result = self._service.compare(
+                submission,
+                context,
+                use_index=True,
+            )
         except InvalidSourceError as exc:
             finding = Finding(
                 kind="processing_error",
@@ -219,10 +224,19 @@ class SimilarityAnalyzer(Analyzer):
                 )
             )
 
+        review_required = any(
+            requires_review(
+                match.score,
+                context.review_threshold,
+            )
+            for match in result.matches
+        )
+
         return self._make_report(
             submission,
             context,
             tuple(findings),
+            review_required=review_required,
         )
 
 # endregion

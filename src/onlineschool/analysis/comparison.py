@@ -7,9 +7,13 @@ EVIDENCE_LIMIT = 3
 
 def requires_review(
     score: float | None,
-    threshold: float,
+    threshold: float | None,
 ) -> bool:
-    return score is not None and score >= threshold
+    return (
+        threshold is not None
+        and score is not None
+        and score >= threshold
+    )
 
 
 def compare_features(

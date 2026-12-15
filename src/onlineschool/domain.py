@@ -68,11 +68,29 @@ class AnalysisReport:
 class AnalysisContext:
     assignment: Assignment
     config_version: str = "1"
+    review_threshold: float | None = None
 
-    def config_payload(self) -> dict[str, object]:
+    def __post_init__(self) -> None:
+        threshold = self.review_threshold
+
+        if threshold is not None and (
+            type(threshold) not in (int, float)
+            or not 0 < threshold <= 1
+        ):
+            raise ValueError(
+                "Порог должен быть в диапазоне (0, 1]"
+            )
+
+    def feature_config_payload(self) -> dict[str, object]:
         return {
             "assignment": asdict(self.assignment),
             "config_version": self.config_version,
+        }
+
+    def config_payload(self) -> dict[str, object]:
+        return {
+            **self.feature_config_payload(),
+            "review_threshold": self.review_threshold,
         }
 
 

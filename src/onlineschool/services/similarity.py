@@ -120,7 +120,7 @@ class SimilarityService:
         if submission.assignment_id != context.assignment.assignment_id:
             raise ValueError("Контекст относится к другому заданию")
 
-        config_hash = stable_hash(context.config_payload())
+        config_hash = stable_hash(context.feature_config_payload())
 
         first = self._get_features(
             submission,
