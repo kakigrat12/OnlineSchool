@@ -4,11 +4,11 @@ from unittest.mock import patch
 import pytest
 
 from onlineschool.domain import AnalysisContext, Assignment
-from onlineschool.features import InvalidSourceError
+from onlineschool.analysis.features import InvalidSourceError
 from onlineschool.hashing import submission_hash
-from onlineschool.mappers import to_domain
+from onlineschool.ingestion.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
-from onlineschool.schemas import SubmissionInput
+from onlineschool.ingestion.schemas import SubmissionInput
 from onlineschool.services.similarity import SimilarityService
 
 

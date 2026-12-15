@@ -4,13 +4,13 @@ from dataclasses import asdict, replace
 
 import pytest
 
-from onlineschool.adapter import SubmissionTestAdapter
+from onlineschool.ingestion.adapter import SubmissionTestAdapter
 from onlineschool.errors import SubmissionError
-from onlineschool.mappers import to_domain
+from onlineschool.ingestion.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
-from onlineschool.schemas import SubmissionInput
+from onlineschool.ingestion.schemas import SubmissionInput
 from onlineschool.services.submission import SubmissionService
-from onlineschool.sources import JSONLSource
+from onlineschool.ingestion.sources import JSONLSource
 
 
 def test_accept_new_submission(submission_input: SubmissionInput):

@@ -9,7 +9,7 @@ from onlineschool.domain import (
     Finding,
     Submission,
 )
-from onlineschool.features import InvalidSourceError, template_ranges
+from onlineschool.analysis.features import InvalidSourceError, template_ranges
 from onlineschool.hashing import stable_hash, submission_hash
 from onlineschool.services.similarity import SimilarityService
 

@@ -1,6 +1,6 @@
 import pytest
 
-from onlineschool.features import (
+from onlineschool.analysis.features import (
     InvalidSourceError,
     extract_features,
 )

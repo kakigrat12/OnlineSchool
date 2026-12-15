@@ -4,8 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from onlineschool.adapter import SubmissionTestAdapter
-from onlineschool.analyzers import (
+from onlineschool.ingestion.adapter import SubmissionTestAdapter
+from onlineschool.analysis.analyzers import (
     LengthAnalyzer,
     SimilarityAnalyzer,
     TemplateAnalyzer,
@@ -14,7 +14,7 @@ from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.services.submission import SubmissionService
 from onlineschool.services.analysis import AnalysisService
 from onlineschool.services.similarity import SimilarityService
-from onlineschool.sources import SubmissionSource, JSONLSource
+from onlineschool.ingestion.sources import SubmissionSource, JSONLSource
 
 
 class SourceConfig(BaseModel):

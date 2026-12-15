@@ -6,14 +6,14 @@ from onlineschool.domain import (
     SimilarityResult,
     Submission,
 )
-from onlineschool.features import (
+from onlineschool.analysis.features import (
     CodeFeatures,
     InvalidSourceError,
     extract_features,
 )
 from onlineschool.hashing import stable_hash, submission_hash
 from onlineschool.repository import SubmissionRepository
-from onlineschool.similarity import compare_features
+from onlineschool.analysis.comparison import compare_features
 
 
 @dataclass(frozen=True, slots=True)

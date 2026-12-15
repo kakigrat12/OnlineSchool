@@ -3,7 +3,7 @@ import json
 from pydantic import ValidationError
 
 from onlineschool.errors import SubmissionError
-from onlineschool.schemas import SubmissionInput
+from onlineschool.ingestion.schemas import SubmissionInput
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

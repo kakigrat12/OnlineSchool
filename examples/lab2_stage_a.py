@@ -7,8 +7,8 @@ from time import perf_counter
 
 from onlineschool.configuration import build_application
 from onlineschool.domain import AnalysisContext, Assignment, Submission
-from onlineschool.mappers import to_domain
-from onlineschool.parser import parse_submission
+from onlineschool.ingestion.mappers import to_domain
+from onlineschool.ingestion.parser import parse_submission
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.services.similarity import SimilarityService
 

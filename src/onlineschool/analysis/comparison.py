@@ -1,5 +1,5 @@
 from onlineschool.domain import Evidence, SimilarityResult
-from onlineschool.features import CodeFeatures
+from onlineschool.analysis.features import CodeFeatures
 
 
 EVIDENCE_LIMIT = 3

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from onlineschool.errors import SubmissionError
-from onlineschool.parser import decode_json
+from onlineschool.ingestion.parser import decode_json
 
 
 @dataclass(frozen=True, slots=True)

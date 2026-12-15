@@ -1,7 +1,7 @@
 import math
 from datetime import datetime
 
-from onlineschool.analyzers import Analyzer
+from onlineschool.analysis.analyzers import Analyzer
 from onlineschool.hashing import submission_hash, stable_hash
 from onlineschool.repository import SubmissionRepository
 from onlineschool.domain import AnalysisContext, AnalysisReport, Submission

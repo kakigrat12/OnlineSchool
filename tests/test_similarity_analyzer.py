@@ -1,10 +1,10 @@
 from dataclasses import replace
 
-from onlineschool.analyzers import SimilarityAnalyzer
+from onlineschool.analysis.analyzers import SimilarityAnalyzer
 from onlineschool.domain import AnalysisContext, Assignment
-from onlineschool.mappers import to_domain
+from onlineschool.ingestion.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
-from onlineschool.schemas import SubmissionInput
+from onlineschool.ingestion.schemas import SubmissionInput
 from onlineschool.services.analysis import AnalysisService
 from onlineschool.services.similarity import SimilarityService
 

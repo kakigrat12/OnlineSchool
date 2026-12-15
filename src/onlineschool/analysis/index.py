@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 
-from onlineschool.features import CodeFeatures, NGram
+from onlineschool.analysis.features import CodeFeatures, NGram
 
 
 class InvertedIndex:

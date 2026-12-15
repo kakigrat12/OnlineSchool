@@ -1,8 +1,8 @@
 import pytest
 
 from onlineschool.domain import Evidence
-from onlineschool.features import extract_features
-from onlineschool.similarity import compare_features
+from onlineschool.analysis.features import extract_features
+from onlineschool.analysis.comparison import compare_features
 
 
 @pytest.mark.parametrize(

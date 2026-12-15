@@ -1,5 +1,5 @@
-from onlineschool.features import extract_features
-from onlineschool.index import InvertedIndex
+from onlineschool.analysis.features import extract_features
+from onlineschool.analysis.index import InvertedIndex
 
 
 def test_index_candidates() -> None:
