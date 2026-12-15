@@ -1,17 +1,8 @@
-from collections.abc import Set
-
 from onlineschool.domain import Evidence, SimilarityResult
-from onlineschool.features import CodeFeatures, NGram
+from onlineschool.features import CodeFeatures
 
 
 EVIDENCE_LIMIT = 3
-
-
-def jaccard(a: Set[NGram], b: Set[NGram]) -> float | None:
-    common_size = len(a & b)
-    union_size = len(a) + len(b) - common_size
-
-    return common_size / union_size if union_size else None
 
 
 def compare_features(
@@ -22,15 +13,17 @@ def compare_features(
 ) -> SimilarityResult:
     a = first.occurrences.keys()
     b = second.occurrences.keys()
-    score = jaccard(a, b)
+
+    common = a & b
+    union_size = len(a) + len(b) - len(common)
+    score = len(common) / union_size if union_size else None
 
     evidence: list[Evidence] = []
 
     if score:
-        common = sorted(a & b)[:EVIDENCE_LIMIT]
         ranges = dict.fromkeys(
             (first.occurrences[gram], second.occurrences[gram])
-            for gram in common
+            for gram in sorted(common)[:EVIDENCE_LIMIT]
         )
 
         for left, right in ranges:

@@ -1,9 +1,11 @@
 from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 
 from onlineschool.domain import AnalysisContext, Assignment
 from onlineschool.features import InvalidSourceError
+from onlineschool.hashing import submission_hash
 from onlineschool.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.schemas import SubmissionInput
@@ -180,6 +182,34 @@ def test_cache_configuration_change(
     assert not second.matches
     assert len(second.undefined) == 1
     assert second.undefined[0].score is None
+
+
+def test_repeated_search_reuses_submission_hashes(
+    submission_input: SubmissionInput,
+    context: AnalysisContext,
+) -> None:
+    repository = InMemorySubmissionRepository()
+    base = replace(to_domain(submission_input), code="a = b + c")
+    for number in range(100):
+        repository.add(replace(
+            base,
+            submission_id=f"sub-{number}",
+            student_id=f"student-{number}",
+        ))
+    submission = repository.get("sub-0")
+    assert submission is not None
+
+    with patch(
+        "onlineschool.services.similarity.submission_hash",
+        wraps=submission_hash,
+    ) as hash_submission:
+        service = SimilarityService(repository)
+        first = service.compare(submission, context)
+        assert hash_submission.call_count == 100
+
+        second = service.compare(submission, context)
+        assert second == first
+        assert hash_submission.call_count == 100
 
 
 def test_invalid_k(

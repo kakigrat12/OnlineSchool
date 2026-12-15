@@ -36,7 +36,9 @@ def test_accept_duplicate(submission_input: SubmissionInput):
     assert result1.status == "accepted"
     assert result2.status == "duplicate"
     assert result1.content_hash == result2.content_hash
-    assert len(repository._submissions) == 1
+    assert len(list(
+        repository.get_by_assignment(submission.assignment_id)
+    )) == 1
 
 
 def test_accept_conflict(submission_input: SubmissionInput):

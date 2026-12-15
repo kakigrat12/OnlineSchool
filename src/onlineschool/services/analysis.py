@@ -97,6 +97,8 @@ class AnalysisService:
         if created_at.tzinfo is None or created_at.utcoffset() is None:
             raise AnalysisError("invalid_report", "Отсутствует часовой пояс")
 
+        line_counts_cache: dict[str, dict[str, int]] = {}
+
         for finding in report.findings:
             if finding.kind not in {
                 "similarity", "rubric_feedback", "processing_error"
@@ -155,10 +157,13 @@ class AnalysisService:
                         "Неизвестная работа в Evidence",
                     )
 
-                line_counts = {
-                    "text": len(source.text.splitlines()),
-                    "code": len(source.code.splitlines()),
-                }
+                if source.submission_id not in line_counts_cache:
+                    line_counts_cache[source.submission_id] = {
+                        "text": len(source.text.splitlines()),
+                        "code": len(source.code.splitlines()),
+                    }
+
+                line_counts = line_counts_cache[source.submission_id]
 
                 if (
                     evidence.field not in line_counts

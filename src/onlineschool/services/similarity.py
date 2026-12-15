@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import cache
 
 from onlineschool.domain import (
     AnalysisContext,
@@ -29,6 +30,7 @@ class SimilarityService:
         repository: SubmissionRepository,
     ) -> None:
         self._repository = repository
+        self._cached_submission_hash = cache(submission_hash)
         self._feature_cache: dict[
             tuple[str, str], CodeFeatures
         ] = {}
@@ -39,7 +41,7 @@ class SimilarityService:
         context: AnalysisContext,
         config_hash: str,
     ) -> CodeFeatures:
-        key = (submission_hash(submission), config_hash)
+        key = (self._cached_submission_hash(submission), config_hash)
 
         if key not in self._feature_cache:
             self._feature_cache[key] = extract_features(
