@@ -1,9 +1,11 @@
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from onlineschool.domain import Assignment
 from onlineschool.ingestion.adapter import SubmissionTestAdapter
 from onlineschool.analysis.analyzers import (
     LengthAnalyzer,
@@ -38,6 +40,15 @@ class Application:
     analysis_service: AnalysisService
     source: SubmissionSource
     analyzer_ids: tuple[str, ...]
+
+
+def load_assignment(path: Path) -> Assignment:
+    raw = json.loads(path.read_text(encoding="utf-8"))[0]
+    return Assignment(
+        assignment_id=raw["assignment_id"],
+        allowed_template=raw["allowed_template"],
+        requirements=tuple(raw["requirements"]),
+    )
 
 
 def build_application(config_path: Path) -> Application:

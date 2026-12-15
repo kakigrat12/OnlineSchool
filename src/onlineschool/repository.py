@@ -16,8 +16,8 @@ class SubmissionRepository(ABC):
 
     @abstractmethod
     def get_by_assignment(
-            self,
-            assignment_id: str,
+        self,
+        assignment_id: str,
     ) -> Iterator[Submission]:
         ...
 
@@ -36,8 +36,8 @@ class InMemorySubmissionRepository(SubmissionRepository):
         self._submissions[submission.submission_id] = submission
 
     def get_by_assignment(
-            self,
-            assignment_id: str,
+        self,
+        assignment_id: str,
     ) -> Iterator[Submission]:
         for submission in self._submissions.values():
             if submission.assignment_id == assignment_id:

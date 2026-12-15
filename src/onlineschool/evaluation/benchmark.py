@@ -11,6 +11,18 @@ from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.services.similarity import SimilarityService
 
 
+def _fresh_corpus(
+    repository: InMemorySubmissionRepository,
+    target: Submission,
+) -> tuple[InMemorySubmissionRepository, Submission]:
+    # Новый сервис сам по себе не сбрасывает хеши, сохранённые в сдачах.
+    fresh = InMemorySubmissionRepository()
+    query = replace(target)
+    for submission in repository.get_by_assignment(target.assignment_id):
+        fresh.add(query if submission is target else replace(submission))
+    return fresh, query
+
+
 def measure_search(
     repository: InMemorySubmissionRepository,
     target: Submission,
@@ -23,26 +35,28 @@ def measure_search(
     warm_peaks: list[int] = []
 
     for _ in range(3):
+        corpus, query = _fresh_corpus(repository, target)
         start = perf_counter()
-        service = SimilarityService(repository)
-        first = service.compare(target, context, use_index=use_index)
+        service = SimilarityService(corpus)
+        first = service.compare(query, context, use_index=use_index)
         cold_times.append(perf_counter() - start)
 
         start = perf_counter()
-        second = service.compare(target, context, use_index=use_index)
+        second = service.compare(query, context, use_index=use_index)
         warm_times.append(perf_counter() - start)
         assert first == second
         comparison_count = first.comparison_count
         del service, first, second
 
         # Память измеряется отдельно от времени.
+        corpus, query = _fresh_corpus(repository, target)
         tracemalloc.start()
         try:
-            service = SimilarityService(repository)
-            service.compare(target, context, use_index=use_index)
+            service = SimilarityService(corpus)
+            service.compare(query, context, use_index=use_index)
             cold_peaks.append(tracemalloc.get_traced_memory()[1])
             tracemalloc.reset_peak()
-            service.compare(target, context, use_index=use_index)
+            service.compare(query, context, use_index=use_index)
             warm_peaks.append(tracemalloc.get_traced_memory()[1])
         finally:
             tracemalloc.stop()
@@ -88,8 +102,9 @@ def run_benchmark(
 
         if size == 1000:
             for use_index in (False, True):
-                service = SimilarityService(repository)
+                corpus, query = _fresh_corpus(repository, target)
+                service = SimilarityService(corpus)
                 with cProfile.Profile() as profile:
-                    service.compare(target, context, use_index=use_index)
+                    service.compare(query, context, use_index=use_index)
                 print(f"\nПрофиль: use_index={use_index}, первые 8 функций")
                 pstats.Stats(profile).sort_stats("cumulative").print_stats(8)

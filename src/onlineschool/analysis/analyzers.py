@@ -11,7 +11,6 @@ from onlineschool.domain import (
 )
 from onlineschool.analysis.comparison import requires_review
 from onlineschool.analysis.features import InvalidSourceError, template_ranges
-from onlineschool.hashing import stable_hash, submission_hash
 from onlineschool.services.similarity import SimilarityService
 
 
@@ -36,27 +35,25 @@ class Analyzer(ABC):
         ...
 
     def _make_report(
-            self,
-            submission: Submission,
-            context: AnalysisContext,
-            findings: tuple[Finding, ...],
-            *,
-            review_required: bool = False,
+        self,
+        submission: Submission,
+        context: AnalysisContext,
+        findings: tuple[Finding, ...],
+        *,
+        review_required: bool = False,
     ) -> AnalysisReport:
         return AnalysisReport(
             report_id=str(uuid4()),
             submission_id=submission.submission_id,
-            submission_hash=submission_hash(submission),
+            submission_hash=submission.content_hash,
             analyzer_id=self.analyzer_id,
             analyzer_version=self.analyzer_version,
-            config_hash=stable_hash(context.config_payload()),
+            config_hash=context.config_hash,
             findings=findings,
             created_at=datetime.now(timezone.utc).isoformat(),
             review_required=review_required,
         )
 
-
-# region Реализации анализаторов
 
 class LengthAnalyzer(Analyzer):
     analyzer_id = "length"
@@ -115,9 +112,9 @@ class TemplateAnalyzer(Analyzer):
     analyzer_version = "1.0"
 
     def analyze(
-            self,
-            submission: Submission,
-            context: AnalysisContext,
+        self,
+        submission: Submission,
+        context: AnalysisContext,
     ) -> AnalysisReport:
         ranges = template_ranges(
             submission.code,
@@ -172,7 +169,7 @@ class SimilarityAnalyzer(Analyzer):
             result = self._service.compare(
                 submission,
                 context,
-                use_index=True,
+                use_index=context.use_index,
             )
         except InvalidSourceError as exc:
             finding = Finding(
@@ -238,5 +235,3 @@ class SimilarityAnalyzer(Analyzer):
             tuple(findings),
             review_required=review_required,
         )
-
-# endregion

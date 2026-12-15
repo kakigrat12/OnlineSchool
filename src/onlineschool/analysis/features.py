@@ -4,6 +4,8 @@ from collections import deque
 from dataclasses import dataclass
 from io import StringIO
 
+from onlineschool.domain import NGRAM_SIZE
+
 
 TokenValue = tuple[int, str]
 NGram = tuple[TokenValue, ...]
@@ -62,13 +64,13 @@ def extract_features(
     }
 
     occurrences: dict[NGram, LineRange] = {}
-    window: deque[tokenize.TokenInfo] = deque(maxlen=3)
+    window: deque[tokenize.TokenInfo] = deque(maxlen=NGRAM_SIZE)
 
     try:
         ast.parse(source)
 
         tokens = tokenize.generate_tokens(
-            StringIO(source).readline
+            StringIO(source, newline=None).readline
         )
 
         for token in tokens:
@@ -82,7 +84,7 @@ def extract_features(
 
             window.append(token)
 
-            if len(window) < 3:
+            if len(window) < NGRAM_SIZE:
                 continue
 
             start = window[0].start[0]

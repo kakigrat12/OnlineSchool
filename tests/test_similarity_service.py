@@ -5,7 +5,7 @@ import pytest
 
 from onlineschool.domain import AnalysisContext, Assignment
 from onlineschool.analysis.features import InvalidSourceError
-from onlineschool.hashing import submission_hash
+from onlineschool.hashing import stable_hash
 from onlineschool.ingestion.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.ingestion.schemas import SubmissionInput
@@ -255,17 +255,15 @@ def test_repeated_search_reuses_submission_hashes(
     submission = repository.get("sub-0")
     assert submission is not None
 
-    with patch(
-        "onlineschool.services.similarity.submission_hash",
-        wraps=submission_hash,
-    ) as hash_submission:
+    with patch("onlineschool.domain.stable_hash", wraps=stable_hash) as compute_hash:
         service = SimilarityService(repository)
         first = service.compare(submission, context)
-        assert hash_submission.call_count == 100
+        # 100 сдач и одна конфигурация признаков.
+        assert compute_hash.call_count == 101
 
         second = service.compare(submission, context)
         assert second == first
-        assert hash_submission.call_count == 100
+        assert compute_hash.call_count == 101
 
 
 def test_invalid_k(

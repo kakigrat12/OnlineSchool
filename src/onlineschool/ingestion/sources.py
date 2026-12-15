@@ -22,8 +22,6 @@ class SubmissionSource(ABC):
         ...
 
 
-# region Реализации источников
-
 class JSONLSource(SubmissionSource):
 
     def __init__(self, path: Path) -> None:
@@ -57,5 +55,3 @@ class InMemorySource(SubmissionSource):
             SourceRecord(line_no=line_no, raw=raw)
             for line_no, raw in enumerate(self._records, start=1)
         )
-
-# endregion

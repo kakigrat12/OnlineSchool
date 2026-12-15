@@ -5,8 +5,8 @@ from pathlib import Path
 from statistics import median
 from time import perf_counter
 
-from onlineschool.configuration import build_application
-from onlineschool.domain import AnalysisContext, Assignment, Submission
+from onlineschool.configuration import build_application, load_assignment
+from onlineschool.domain import AnalysisContext, Submission
 from onlineschool.ingestion.mappers import to_domain
 from onlineschool.ingestion.parser import parse_submission
 from onlineschool.repository import InMemorySubmissionRepository
@@ -18,24 +18,24 @@ def measure_search(
     context: AnalysisContext,
     size: int,
 ) -> None:
-    repository = InMemorySubmissionRepository()
-    for index in range(size):
-        repository.add(replace(
-            base,
-            submission_id=f"bench-{index}",
-            student_id=f"bench-student-{index}",
-            code=(
-                f"{context.assignment.allowed_template}\n"
-                "def solve(values):\n"
-                f"    return sum(x * x for x in values if x >= {index})\n"
-            ),
-        ))
-
-    target = repository.get("bench-0")
-    assert target is not None
     times: list[float] = []
 
     for _ in range(3):
+        repository = InMemorySubmissionRepository()
+        for index in range(size):
+            repository.add(replace(
+                base,
+                submission_id=f"bench-{index}",
+                student_id=f"bench-student-{index}",
+                code=(
+                    f"{context.assignment.allowed_template}\n"
+                    "def solve(values):\n"
+                    f"    return sum(x * x for x in values if x >= {index})\n"
+                ),
+            ))
+
+        target = repository.get("bench-0")
+        assert target is not None
         service = SimilarityService(repository)
         start = perf_counter()
         result = service.compare(target, context)
@@ -50,14 +50,8 @@ def measure_search(
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
     app = build_application(root / "config.json")
-    raw = json.loads(
-        (root / "data/assignments.json").read_text(encoding="utf-8")
-    )[0]
-    context = AnalysisContext(assignment=Assignment(
-        assignment_id=raw["assignment_id"],
-        allowed_template=raw["allowed_template"],
-        requirements=tuple(raw["requirements"]),
-    ))
+    assignment = load_assignment(root / "data/assignments.json")
+    context = AnalysisContext(assignment=assignment, use_index=False)
 
     imported = app.adapter.import_source(app.source)
     print(imported)

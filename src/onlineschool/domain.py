@@ -1,5 +1,11 @@
 from dataclasses import asdict, dataclass
+from functools import cached_property
 from typing import Literal
+
+from onlineschool.hashing import stable_hash
+
+
+NGRAM_SIZE = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -10,7 +16,7 @@ class AiDeclaration:
     verified_by_student: bool
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Submission:
     schema_version: int
     submission_id: str
@@ -21,6 +27,10 @@ class Submission:
     code: str
     template_id: str | None
     ai_declaration: AiDeclaration
+
+    @cached_property
+    def content_hash(self) -> str:
+        return stable_hash(asdict(self))
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,11 +74,12 @@ class AnalysisReport:
     review_required: bool
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class AnalysisContext:
     assignment: Assignment
     config_version: str = "1"
     review_threshold: float | None = None
+    use_index: bool = True
 
     def __post_init__(self) -> None:
         threshold = self.review_threshold
@@ -81,15 +92,29 @@ class AnalysisContext:
                 "Порог должен быть в диапазоне (0, 1]"
             )
 
+    @cached_property
+    def feature_config_hash(self) -> str:
+        return stable_hash(self.feature_config_payload())
+
+    @cached_property
+    def config_hash(self) -> str:
+        return stable_hash(self.config_payload())
+
     def feature_config_payload(self) -> dict[str, object]:
         return {
-            "assignment": asdict(self.assignment),
+            "assignment_id": self.assignment.assignment_id,
+            "allowed_template": self.assignment.allowed_template,
+            "method": "tokenize",
+            "ngram_size": NGRAM_SIZE,
+            "feature_version": "1.1",
             "config_version": self.config_version,
         }
 
     def config_payload(self) -> dict[str, object]:
         return {
             **self.feature_config_payload(),
+            "requirements": self.assignment.requirements,
+            "use_index": self.use_index,
             "review_threshold": self.review_threshold,
         }
 

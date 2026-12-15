@@ -5,10 +5,11 @@ from pathlib import Path
 from statistics import mean
 
 from onlineschool.analysis.analyzers import SimilarityAnalyzer
-from onlineschool.analysis.comparison import requires_review
-from onlineschool.analysis.features import InvalidSourceError
+from onlineschool.analysis.comparison import compare_features, requires_review
+from onlineschool.analysis.features import InvalidSourceError, extract_features
 from onlineschool.analysis.index import InvertedIndex
-from onlineschool.domain import AnalysisContext, Assignment, Submission
+from onlineschool.configuration import load_assignment
+from onlineschool.domain import AnalysisContext, Submission
 from onlineschool.evaluation.benchmark import run_benchmark
 from onlineschool.evaluation.metrics import (
     LabeledScore, candidate_recall, evaluate, select_threshold,
@@ -83,12 +84,7 @@ def evaluate_search(
 
 def main() -> None:
     data = Path(__file__).resolve().parents[1] / "data"
-    raw = json.loads((data / "assignments.json").read_text(encoding="utf-8"))[0]
-    context = AnalysisContext(assignment=Assignment(
-        assignment_id=raw["assignment_id"],
-        allowed_template=raw["allowed_template"],
-        requirements=tuple(raw["requirements"]),
-    ))
+    context = AnalysisContext(assignment=load_assignment(data / "assignments.json"))
     with (data / "submissions.jsonl").open(encoding="utf-8") as file:
         submissions = {s.submission_id: s for s in (
             to_domain(parse_submission(line)) for line in file
@@ -119,12 +115,22 @@ def main() -> None:
                   f"undefined_rate={metrics.undefined_rate:.4f}")
 
         print("Ошибки и пары с общим шаблоном:")
+        unfiltered = {}
         for pair, (actual, score) in zip(labeled, indexed, strict=True):
             predicted = requires_review(score, threshold)
             if predicted != actual or pair["template_only"]:
                 print(pair["submission_id"], pair["candidate_id"],
                       f"score={score}, actual={actual}, review={predicted}, "
                       f"template_only={pair['template_only']}")
+
+            if pair["template_only"]:
+                left, right = pair["submission_id"], pair["candidate_id"]
+                for key in (left, right):
+                    if key not in unfiltered:
+                        unfiltered[key] = extract_features(submissions[key].code, "")
+                baseline = compare_features(left, right, unfiltered[left], unfiltered[right])
+                print(f"  Без исключения шаблона: score={baseline.score}, "
+                      f"review={requires_review(baseline.score, threshold)}")
 
     repository = InMemorySubmissionRepository()
     for submission in submissions.values():

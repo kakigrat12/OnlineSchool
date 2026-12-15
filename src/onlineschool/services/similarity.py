@@ -1,7 +1,5 @@
-
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from functools import cache
 
 from onlineschool.domain import (
     AnalysisContext,
@@ -15,7 +13,6 @@ from onlineschool.analysis.features import (
 )
 from onlineschool.analysis.index import InvertedIndex
 from onlineschool.analysis.comparison import compare_features
-from onlineschool.hashing import stable_hash, submission_hash
 from onlineschool.repository import SubmissionRepository
 
 
@@ -35,24 +32,17 @@ class _IndexSnapshot:
 
 
 class SimilarityService:
-    def __init__(
-        self,
-        repository: SubmissionRepository,
-    ) -> None:
+    def __init__(self, repository: SubmissionRepository) -> None:
         self._repository = repository
-        self._cached_submission_hash = cache(submission_hash)
-        self._feature_cache: dict[
-            tuple[str, str], CodeFeatures | str
-        ] = {}
+        self._feature_cache: dict[tuple[str, str], CodeFeatures | str] = {}
         self._index_cache: dict[str, _IndexSnapshot] = {}
 
     def _get_features(
         self,
         submission: Submission,
         context: AnalysisContext,
-        config_hash: str,
     ) -> CodeFeatures:
-        key = (self._cached_submission_hash(submission), config_hash)
+        key = (submission.content_hash, context.feature_config_hash)
 
         if key not in self._feature_cache:
             try:
@@ -75,8 +65,8 @@ class SimilarityService:
         self,
         submissions: tuple[Submission, ...],
         context: AnalysisContext,
-        config_hash: str,
     ) -> _IndexSnapshot:
+        config_hash = context.feature_config_hash
         cached = self._index_cache.get(config_hash)
 
         if cached is not None and cached.submissions == submissions:
@@ -87,9 +77,7 @@ class SimilarityService:
 
         for submission in submissions:
             try:
-                features = self._get_features(
-                    submission, context, config_hash,
-                )
+                features = self._get_features(submission, context)
             except InvalidSourceError:
                 invalid_ids.add(submission.submission_id)
                 continue
@@ -120,57 +108,15 @@ class SimilarityService:
         if submission.assignment_id != context.assignment.assignment_id:
             raise ValueError("Контекст относится к другому заданию")
 
-        config_hash = stable_hash(context.feature_config_payload())
-
-        first = self._get_features(
-            submission,
-            context,
-            config_hash,
-        )
-
+        first = self._get_features(submission, context)
         matches: list[SimilarityResult] = []
         undefined: list[SimilarityResult] = []
         errors: list[SimilarityResult] = []
         comparison_count = 0
 
-        candidates: Iterable[Submission] = (
-            self._repository.get_by_assignment(
-                submission.assignment_id
-            )
-        )
-
-        selected_ids: set[str] | None = None
-
-        if use_index:
-            submissions = tuple(candidates)
-            candidates = submissions
-
-            snapshot = self._get_index(
-                submissions, context, config_hash,
-            )
-
-            selected_ids = snapshot.index.candidate_ids(first)
-            selected_ids.update(snapshot.invalid_ids)
-
-        for candidate in candidates:
-            if (
-                candidate.submission_id == submission.submission_id
-                or candidate.student_id == submission.student_id
-            ):
-                continue
-
-            if (
-                selected_ids is not None
-                and candidate.submission_id not in selected_ids
-            ):
-                continue
-
+        for candidate in self._candidates(submission, context, first, use_index):
             try:
-                second = self._get_features(
-                    candidate,
-                    context,
-                    config_hash,
-                )
+                second = self._get_features(candidate, context)
             except InvalidSourceError as exc:
                 errors.append(
                     SimilarityResult(
@@ -210,3 +156,28 @@ class SimilarityService:
             errors=tuple(errors),
             comparison_count=comparison_count,
         )
+
+    def _candidates(
+        self,
+        submission: Submission,
+        context: AnalysisContext,
+        features: CodeFeatures,
+        use_index: bool,
+    ) -> Iterator[Submission]:
+        candidates: Iterable[Submission] = self._repository.get_by_assignment(
+            submission.assignment_id
+        )
+        selected_ids = None
+        if use_index:
+            candidates = tuple(candidates)
+            snapshot = self._get_index(candidates, context)
+            selected_ids = snapshot.index.candidate_ids(features)
+            selected_ids.update(snapshot.invalid_ids)
+
+        for candidate in candidates:
+            if candidate.submission_id == submission.submission_id:
+                continue
+            if candidate.student_id == submission.student_id:
+                continue
+            if selected_ids is None or candidate.submission_id in selected_ids:
+                yield candidate

@@ -1,8 +1,7 @@
-import json
 from pathlib import Path
 
-from onlineschool.configuration import build_application
-from onlineschool.domain import Assignment, AnalysisContext
+from onlineschool.configuration import build_application, load_assignment
+from onlineschool.domain import AnalysisContext
 
 
 def main() -> None:
@@ -10,17 +9,7 @@ def main() -> None:
 
     app = build_application(root_dir / "config.json")
 
-    with (root_dir / "data/assignments.json").open(encoding="utf-8") as file:
-        assignments = json.load(file)
-
-    raw = assignments[0]
-
-    assignment = Assignment(
-        assignment_id=raw["assignment_id"],
-        allowed_template=raw["allowed_template"],
-        requirements=tuple(raw["requirements"]),
-    )
-
+    assignment = load_assignment(root_dir / "data/assignments.json")
     context = AnalysisContext(assignment=assignment)
 
     import_result = app.adapter.import_source(app.source)
