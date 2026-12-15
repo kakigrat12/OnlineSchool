@@ -1,0 +1,338 @@
+[
+  {
+    "submission_id": "sub-001",
+    "candidate_id": "sub-002",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-001",
+    "candidate_id": "sub-003",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-001",
+    "candidate_id": "sub-007",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-001",
+    "candidate_id": "sub-005",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-002",
+    "candidate_id": "sub-003",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-002",
+    "candidate_id": "sub-007",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-003",
+    "candidate_id": "sub-007",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-002",
+    "candidate_id": "sub-012",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-004",
+    "candidate_id": "sub-011",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-015",
+    "candidate_id": "sub-016",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-015",
+    "candidate_id": "sub-017",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-016",
+    "candidate_id": "sub-017",
+    "split": "tuning",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-013",
+    "candidate_id": "sub-014",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-013",
+    "candidate_id": "sub-019",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-014",
+    "candidate_id": "sub-019",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-001",
+    "candidate_id": "sub-013",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-004",
+    "candidate_id": "sub-014",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-015",
+    "candidate_id": "sub-019",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-001",
+    "candidate_id": "sub-004",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-003",
+    "candidate_id": "sub-015",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-004",
+    "candidate_id": "sub-018",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-001",
+    "candidate_id": "sub-008",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-004",
+    "candidate_id": "sub-009",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-015",
+    "candidate_id": "sub-018",
+    "split": "tuning",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-006",
+    "candidate_id": "sub-020",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-006",
+    "candidate_id": "sub-021",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-006",
+    "candidate_id": "sub-022",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-020",
+    "candidate_id": "sub-021",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-021",
+    "candidate_id": "sub-022",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-023",
+    "candidate_id": "sub-024",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-023",
+    "candidate_id": "sub-025",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-023",
+    "candidate_id": "sub-026",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-024",
+    "candidate_id": "sub-026",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-027",
+    "candidate_id": "sub-028",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-027",
+    "candidate_id": "sub-029",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-028",
+    "candidate_id": "sub-029",
+    "split": "evaluation",
+    "derivation_relation": true,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-030",
+    "candidate_id": "sub-031",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-030",
+    "candidate_id": "sub-032",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-031",
+    "candidate_id": "sub-032",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-006",
+    "candidate_id": "sub-030",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-023",
+    "candidate_id": "sub-031",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-027",
+    "candidate_id": "sub-032",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": true
+  },
+  {
+    "submission_id": "sub-006",
+    "candidate_id": "sub-023",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-006",
+    "candidate_id": "sub-027",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-023",
+    "candidate_id": "sub-027",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-006",
+    "candidate_id": "sub-010",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-010",
+    "candidate_id": "sub-023",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": false
+  },
+  {
+    "submission_id": "sub-010",
+    "candidate_id": "sub-027",
+    "split": "evaluation",
+    "derivation_relation": false,
+    "template_only": false
+  }
+]

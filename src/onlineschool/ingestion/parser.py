@@ -3,13 +3,18 @@ import json
 from pydantic import ValidationError
 
 from onlineschool.errors import SubmissionError
-from onlineschool.schemas import SubmissionInput
+from onlineschool.ingestion.schemas import SubmissionInput
 
 
-def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+def _decode_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result = {}
 
     for key, value in pairs:
+        # json.loads допускает одиночные суррогаты, несовместимые с UTF-8.
+        key.encode("utf-8")
+        if isinstance(value, str):
+            value.encode("utf-8")
+
         if key in result:
             raise SubmissionError(
                 "invalid_json",
@@ -64,7 +69,7 @@ def decode_json(raw_json: str) -> object:
     try:
         return json.loads(
             raw_json,
-            object_pairs_hook=_reject_duplicate_keys,
+            object_pairs_hook=_decode_object,
             parse_constant=_reject_constant,
         )
     except json.JSONDecodeError as exc:
@@ -72,6 +77,12 @@ def decode_json(raw_json: str) -> object:
             "invalid_json",
             "json",
             f"Ошибка JSON в строке {exc.lineno}, столбце {exc.colno}",
+        ) from exc
+    except UnicodeEncodeError as exc:
+        raise SubmissionError("invalid_json", "json", "Некорректная строка Unicode") from exc
+    except (ValueError, RecursionError) as exc:
+        raise SubmissionError(
+            "invalid_json", "json", "Слишком длинное число или слишком глубокая вложенность JSON",
         ) from exc
 
 

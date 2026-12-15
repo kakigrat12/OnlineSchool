@@ -1,5 +1,5 @@
 from onlineschool.domain import Submission, AiDeclaration
-from onlineschool.schemas import SubmissionInput
+from onlineschool.ingestion.schemas import SubmissionInput
 
 
 def to_domain(source: SubmissionInput) -> Submission:

@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
-from onlineschool.adapter import SubmissionTestAdapter
+from onlineschool.ingestion.adapter import SubmissionTestAdapter
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.services.submission import SubmissionService
-from onlineschool.sources import JSONLSource
+from onlineschool.ingestion.sources import JSONLSource
 
 
 def main() -> None:

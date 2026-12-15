@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from onlineschool.schemas import SubmissionInput
+from onlineschool.ingestion.schemas import SubmissionInput
 
 
 def test_missing_required_field(submission_input: SubmissionInput):

@@ -2,11 +2,11 @@ from dataclasses import asdict, replace
 
 import pytest
 
-from onlineschool.analyzers import LengthAnalyzer, TemplateAnalyzer
+from onlineschool.analysis.analyzers import LengthAnalyzer, TemplateAnalyzer
 from onlineschool.domain import Assignment, AnalysisContext
 from onlineschool.errors import AnalysisError
 from onlineschool.hashing import submission_hash, stable_hash
-from onlineschool.mappers import to_domain
+from onlineschool.ingestion.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.services.analysis import AnalysisService
 
@@ -121,6 +121,7 @@ def test_analyzer_error(submission, repository, context):
         ("evidence", {"end_line": 99999}),
         ("evidence", {"start_line": 1.0}),
         ("evidence", {"start_line": True}),
+        ("evidence", {"submission_id": "unknown"}),
     ],
 )
 def test_invalid_report(submission, repository, context, target, changes):

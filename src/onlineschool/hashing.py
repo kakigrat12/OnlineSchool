@@ -1,9 +1,10 @@
 import hashlib
 import json
+from typing import TYPE_CHECKING
 
-from dataclasses import asdict
+if TYPE_CHECKING:
+    from onlineschool.domain import Submission
 
-from onlineschool.domain import Submission
 
 def stable_hash(value: object) -> str:
     data = json.dumps(
@@ -16,5 +17,6 @@ def stable_hash(value: object) -> str:
 
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
-def submission_hash(submission: Submission) -> str:
-    return stable_hash(asdict(submission))
+
+def submission_hash(submission: "Submission") -> str:
+    return submission.content_hash

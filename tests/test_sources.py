@@ -4,10 +4,10 @@ from unittest.mock import patch
 
 import pytest
 
-from onlineschool.adapter import SubmissionTestAdapter
+from onlineschool.ingestion.adapter import SubmissionTestAdapter
 from onlineschool.repository import InMemorySubmissionRepository
 from onlineschool.services.submission import SubmissionService
-from onlineschool.sources import JSONLSource, InMemorySource
+from onlineschool.ingestion.sources import JSONLSource, InMemorySource
 
 
 @pytest.mark.parametrize("source_type", [JSONLSource, InMemorySource])

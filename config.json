@@ -4,5 +4,5 @@
         "type": "jsonl",
         "path": "data/submissions.jsonl"
     },
-    "analyzers": ["length", "template"]
+    "analyzers": ["length", "template", "similarity"]
 }

@@ -1,6 +1,6 @@
 import pytest
 
-from onlineschool.schemas import SubmissionInput, AiDeclaration
+from onlineschool.ingestion.schemas import SubmissionInput, AiDeclaration
 
 
 @pytest.fixture

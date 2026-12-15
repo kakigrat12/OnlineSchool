@@ -1,11 +1,11 @@
 from onlineschool.errors import SubmissionError
-from onlineschool.mappers import to_domain
-from onlineschool.sources import SubmissionSource
+from onlineschool.ingestion.mappers import to_domain
+from onlineschool.ingestion.sources import SubmissionSource
 from onlineschool.services.submission import (
     SubmissionService,
     Acceptance,
 )
-from onlineschool.parser import parse_submission, validate_submission
+from onlineschool.ingestion.parser import parse_submission, validate_submission
 
 
 class SubmissionTestAdapter:

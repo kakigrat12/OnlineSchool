@@ -1,16 +1,16 @@
 import json
 from copy import deepcopy
-from dataclasses import replace, asdict
+from dataclasses import asdict, replace
 
 import pytest
 
-from onlineschool.adapter import SubmissionTestAdapter
+from onlineschool.ingestion.adapter import SubmissionTestAdapter
 from onlineschool.errors import SubmissionError
-from onlineschool.mappers import to_domain
+from onlineschool.ingestion.mappers import to_domain
 from onlineschool.repository import InMemorySubmissionRepository
-from onlineschool.schemas import SubmissionInput
+from onlineschool.ingestion.schemas import SubmissionInput
 from onlineschool.services.submission import SubmissionService
-from onlineschool.sources import JSONLSource
+from onlineschool.ingestion.sources import JSONLSource
 
 
 def test_accept_new_submission(submission_input: SubmissionInput):
@@ -36,7 +36,9 @@ def test_accept_duplicate(submission_input: SubmissionInput):
     assert result1.status == "accepted"
     assert result2.status == "duplicate"
     assert result1.content_hash == result2.content_hash
-    assert len(repository._submissions) == 1
+    assert len(list(
+        repository.get_by_assignment(submission.assignment_id)
+    )) == 1
 
 
 def test_accept_conflict(submission_input: SubmissionInput):
@@ -119,3 +121,35 @@ def test_accept_payload_rejects_wrong_type(
     assert error["message"]
     assert repository.get(submission_input.submission_id) is None
     assert payload == before
+
+
+def test_get_by_assignment(
+    submission_input: SubmissionInput,
+) -> None:
+    repository = InMemorySubmissionRepository()
+
+    first = to_domain(submission_input)
+
+    second = replace(
+        first,
+        submission_id="sub-002",
+        student_id="student-002",
+    )
+
+    third = replace(
+        first,
+        submission_id="sub-003",
+        assignment_id="assignment-02",
+    )
+
+    repository.add(first)
+    repository.add(second)
+    repository.add(third)
+
+    assert list(
+        repository.get_by_assignment(first.assignment_id)
+    ) == [first, second]
+
+    assert list(
+        repository.get_by_assignment("unknown")
+    ) == []

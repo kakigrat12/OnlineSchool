@@ -1,14 +1,18 @@
-import math
 from datetime import datetime
 
-from onlineschool.analyzers import Analyzer
-from onlineschool.hashing import submission_hash, stable_hash
-from onlineschool.repository import SubmissionRepository
-from onlineschool.domain import AnalysisContext, AnalysisReport, Submission
+from onlineschool.analysis.analyzers import Analyzer
+from onlineschool.domain import (
+    AnalysisContext,
+    AnalysisReport,
+    Evidence,
+    Finding,
+    Submission,
+)
 from onlineschool.errors import AnalysisError
+from onlineschool.repository import SubmissionRepository
+
 
 class AnalysisService:
-
     def __init__(
         self,
         repository: SubmissionRepository,
@@ -18,10 +22,10 @@ class AnalysisService:
         self._analyzers = dict(analyzers)
 
     def analyze(
-            self,
-            submission_id: str,
-            analyzer_id: str,
-            context: AnalysisContext,
+        self,
+        submission_id: str,
+        analyzer_id: str,
+        context: AnalysisContext,
     ) -> AnalysisReport:
         submission = self._repository.get(submission_id)
 
@@ -57,9 +61,8 @@ class AnalysisService:
 
         return report
 
-
-    @staticmethod
     def _validate_report(
+        self,
         report: AnalysisReport,
         submission: Submission,
         context: AnalysisContext,
@@ -70,7 +73,7 @@ class AnalysisService:
 
         if (
             report.submission_id != submission.submission_id
-            or report.submission_hash != submission_hash(submission)
+            or report.submission_hash != submission.content_hash
         ):
             raise AnalysisError("invalid_report", "Неверная сдача")
 
@@ -80,7 +83,7 @@ class AnalysisService:
         ):
             raise AnalysisError("invalid_report", "Неверный анализатор")
 
-        if report.config_hash != stable_hash(context.config_payload()):
+        if report.config_hash != context.config_hash:
             raise AnalysisError("invalid_report", "Неверная конфигурация")
 
         if not all((report.report_id, report.analyzer_id, report.analyzer_version)):
@@ -97,35 +100,64 @@ class AnalysisService:
         if created_at.tzinfo is None or created_at.utcoffset() is None:
             raise AnalysisError("invalid_report", "Отсутствует часовой пояс")
 
-        line_counts = {
-            "text": len(submission.text.splitlines()),
-            "code": len(submission.code.splitlines()),
-        }
-
+        line_counts: dict[tuple[str, str], int] = {}
         for finding in report.findings:
-            if finding.kind not in {
-                "similarity", "rubric_feedback", "processing_error"
-            }:
-                raise AnalysisError("invalid_report", "Неизвестный вид Finding")
+            self._validate_finding(finding, submission, line_counts)
 
-            score = finding.score
-            if score is not None and (
-                type(score) not in (int, float)
-                or not math.isfinite(score)
-                or not 0 <= score <= 1
+    def _validate_finding(
+        self,
+        finding: Finding,
+        submission: Submission,
+        line_counts: dict[tuple[str, str], int],
+    ) -> None:
+        if finding.kind not in {"similarity", "rubric_feedback", "processing_error"}:
+            raise AnalysisError("invalid_report", "Неизвестный вид Finding")
+
+        score = finding.score
+        if score is not None and (
+            type(score) not in (int, float) or not 0 <= score <= 1
+        ):
+            raise AnalysisError("invalid_report", "Некорректный score")
+
+        if not isinstance(finding.explanation, str) or not finding.explanation.strip():
+            raise AnalysisError("invalid_report", "Отсутствует пояснение")
+
+        sources = {submission.submission_id: submission}
+        if finding.candidate_id is not None:
+            candidate = self._repository.get(finding.candidate_id)
+            if (
+                finding.kind not in ("similarity", "processing_error")
+                or candidate is None
+                or candidate.submission_id == submission.submission_id
+                or candidate.assignment_id != submission.assignment_id
+                or candidate.student_id == submission.student_id
             ):
-                raise AnalysisError("invalid_report", "Некорректный score")
+                raise AnalysisError("invalid_report", "Некорректная работа-кандидат")
+            sources[candidate.submission_id] = candidate
 
-            if not isinstance(finding.explanation, str) or not finding.explanation.strip():
-                raise AnalysisError("invalid_report", "Отсутствует пояснение")
+        for evidence in finding.evidence:
+            source = sources.get(evidence.submission_id)
+            if source is None:
+                raise AnalysisError("invalid_report", "Неизвестная работа в Evidence")
+            self._validate_evidence(evidence, source, line_counts)
 
-            for evidence in finding.evidence:
-                if (
-                    evidence.submission_id != submission.submission_id
-                    or evidence.field not in line_counts
-                    or type(evidence.start_line) is not int
-                    or type(evidence.end_line) is not int
-                    or not 1 <= evidence.start_line <= evidence.end_line
-                        <= line_counts[evidence.field]
-                ):
-                    raise AnalysisError("invalid_report", "Некорректный Evidence")
+    @staticmethod
+    def _validate_evidence(
+        evidence: Evidence,
+        source: Submission,
+        line_counts: dict[tuple[str, str], int],
+    ) -> None:
+        if evidence.field not in ("text", "code"):
+            raise AnalysisError("invalid_report", "Некорректный Evidence")
+
+        key = (source.submission_id, evidence.field)
+        if key not in line_counts:
+            content = source.text if evidence.field == "text" else source.code
+            line_counts[key] = len(content.splitlines())
+
+        if (
+            type(evidence.start_line) is not int
+            or type(evidence.end_line) is not int
+            or not 1 <= evidence.start_line <= evidence.end_line <= line_counts[key]
+        ):
+            raise AnalysisError("invalid_report", "Некорректный Evidence")

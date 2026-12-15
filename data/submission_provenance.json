@@ -1,0 +1,290 @@
+[
+  {
+    "submission_id": "sub-001",
+    "assignment_id": "assignment-01",
+    "family_id": "family-01",
+    "split": "tuning",
+    "variant": "original",
+    "source_submission_id": null,
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-002",
+    "assignment_id": "assignment-01",
+    "family_id": "family-01",
+    "split": "tuning",
+    "variant": "exact_copy",
+    "source_submission_id": "sub-001",
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-003",
+    "assignment_id": "assignment-01",
+    "family_id": "family-01",
+    "split": "tuning",
+    "variant": "rename_variables",
+    "source_submission_id": "sub-001",
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-004",
+    "assignment_id": "assignment-01",
+    "family_id": "family-02",
+    "split": "tuning",
+    "variant": "original",
+    "source_submission_id": null,
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-005",
+    "assignment_id": "assignment-01",
+    "family_id": "family-01",
+    "split": "tuning",
+    "variant": "remove_filter",
+    "source_submission_id": "sub-001",
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-006",
+    "assignment_id": "assignment-01",
+    "family_id": "family-03",
+    "split": "evaluation",
+    "variant": "original",
+    "source_submission_id": null,
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-007",
+    "assignment_id": "assignment-01",
+    "family_id": "family-01",
+    "split": "tuning",
+    "variant": "formatting_and_comment",
+    "source_submission_id": "sub-001",
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-008",
+    "assignment_id": "assignment-01",
+    "family_id": "family-04",
+    "split": "tuning",
+    "variant": "syntax_error",
+    "source_submission_id": null,
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-009",
+    "assignment_id": "assignment-01",
+    "family_id": "family-05",
+    "split": "tuning",
+    "variant": "empty_features",
+    "source_submission_id": null,
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-010",
+    "assignment_id": "assignment-01",
+    "family_id": "family-06",
+    "split": "evaluation",
+    "variant": "independent_incomplete_solution",
+    "source_submission_id": null,
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-011",
+    "assignment_id": "assignment-01",
+    "family_id": "family-02",
+    "split": "tuning",
+    "variant": "rename_variables",
+    "source_submission_id": "sub-004",
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-012",
+    "assignment_id": "assignment-01",
+    "family_id": "family-01",
+    "split": "tuning",
+    "variant": "same_student_version",
+    "source_submission_id": "sub-001",
+    "origin": "lab1_synthetic_reconstructed"
+  },
+  {
+    "submission_id": "sub-013",
+    "assignment_id": "assignment-01",
+    "family_id": "family-07",
+    "split": "tuning",
+    "variant": "template_only",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-014",
+    "assignment_id": "assignment-01",
+    "family_id": "family-08",
+    "split": "tuning",
+    "variant": "template_only",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-015",
+    "assignment_id": "assignment-01",
+    "family_id": "family-09",
+    "split": "tuning",
+    "variant": "original_recursive",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-016",
+    "assignment_id": "assignment-01",
+    "family_id": "family-09",
+    "split": "tuning",
+    "variant": "rename_variables",
+    "source_submission_id": "sub-015",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-017",
+    "assignment_id": "assignment-01",
+    "family_id": "family-09",
+    "split": "tuning",
+    "variant": "extract_local_variable",
+    "source_submission_id": "sub-015",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-018",
+    "assignment_id": "assignment-01",
+    "family_id": "family-10",
+    "split": "tuning",
+    "variant": "independent_iterator",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-019",
+    "assignment_id": "assignment-01",
+    "family_id": "family-11",
+    "split": "tuning",
+    "variant": "template_only",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-020",
+    "assignment_id": "assignment-01",
+    "family_id": "family-03",
+    "split": "evaluation",
+    "variant": "exact_copy",
+    "source_submission_id": "sub-006",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-021",
+    "assignment_id": "assignment-01",
+    "family_id": "family-03",
+    "split": "evaluation",
+    "variant": "rename_variables",
+    "source_submission_id": "sub-006",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-022",
+    "assignment_id": "assignment-01",
+    "family_id": "family-03",
+    "split": "evaluation",
+    "variant": "formatting_and_comment",
+    "source_submission_id": "sub-006",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-023",
+    "assignment_id": "assignment-01",
+    "family_id": "family-12",
+    "split": "evaluation",
+    "variant": "original_reduce",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-024",
+    "assignment_id": "assignment-01",
+    "family_id": "family-12",
+    "split": "evaluation",
+    "variant": "rename_variables",
+    "source_submission_id": "sub-023",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-025",
+    "assignment_id": "assignment-01",
+    "family_id": "family-12",
+    "split": "evaluation",
+    "variant": "extract_local_variable",
+    "source_submission_id": "sub-023",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-026",
+    "assignment_id": "assignment-01",
+    "family_id": "family-12",
+    "split": "evaluation",
+    "variant": "formatting_and_comment",
+    "source_submission_id": "sub-023",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-027",
+    "assignment_id": "assignment-01",
+    "family_id": "family-13",
+    "split": "evaluation",
+    "variant": "original_list_accumulation",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-028",
+    "assignment_id": "assignment-01",
+    "family_id": "family-13",
+    "split": "evaluation",
+    "variant": "rename_variables",
+    "source_submission_id": "sub-027",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-029",
+    "assignment_id": "assignment-01",
+    "family_id": "family-13",
+    "split": "evaluation",
+    "variant": "rewrite_condition",
+    "source_submission_id": "sub-027",
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-030",
+    "assignment_id": "assignment-01",
+    "family_id": "family-14",
+    "split": "evaluation",
+    "variant": "template_only",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-031",
+    "assignment_id": "assignment-01",
+    "family_id": "family-15",
+    "split": "evaluation",
+    "variant": "template_only",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  },
+  {
+    "submission_id": "sub-032",
+    "assignment_id": "assignment-01",
+    "family_id": "family-16",
+    "split": "evaluation",
+    "variant": "template_only",
+    "source_submission_id": null,
+    "origin": "lab2_synthetic"
+  }
+]

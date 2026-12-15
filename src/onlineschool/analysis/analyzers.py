@@ -3,13 +3,15 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from onlineschool.domain import (
-    Submission,
     AnalysisContext,
     AnalysisReport,
     Evidence,
     Finding,
+    Submission,
 )
-from onlineschool.hashing import stable_hash, submission_hash
+from onlineschool.analysis.comparison import requires_review
+from onlineschool.analysis.features import InvalidSourceError, template_ranges
+from onlineschool.services.similarity import SimilarityService
 
 
 class Analyzer(ABC):
@@ -33,27 +35,25 @@ class Analyzer(ABC):
         ...
 
     def _make_report(
-            self,
-            submission: Submission,
-            context: AnalysisContext,
-            findings: tuple[Finding, ...],
-            *,
-            review_required: bool = False,
+        self,
+        submission: Submission,
+        context: AnalysisContext,
+        findings: tuple[Finding, ...],
+        *,
+        review_required: bool = False,
     ) -> AnalysisReport:
         return AnalysisReport(
             report_id=str(uuid4()),
             submission_id=submission.submission_id,
-            submission_hash=submission_hash(submission),
+            submission_hash=submission.content_hash,
             analyzer_id=self.analyzer_id,
             analyzer_version=self.analyzer_version,
-            config_hash=stable_hash(context.config_payload()),
+            config_hash=context.config_hash,
             findings=findings,
             created_at=datetime.now(timezone.utc).isoformat(),
             review_required=review_required,
         )
 
-
-#region Реализации анализаторов
 
 class LengthAnalyzer(Analyzer):
     analyzer_id = "length"
@@ -111,30 +111,12 @@ class TemplateAnalyzer(Analyzer):
     analyzer_id = "template"
     analyzer_version = "1.0"
 
-    @staticmethod
-    def _template_ranges(
-        source_code: str,
-        template: str,
-    ) -> tuple[tuple[int, int], ...]:
-        if not template.strip():
-            return ()
-
-        source_lines = source_code.splitlines()
-        template_lines = template.splitlines()
-        width = len(template_lines)
-
-        return tuple(
-            (index + 1, index + width)
-            for index in range(len(source_lines) - width + 1)
-            if source_lines[index:index + width] == template_lines
-        )
-
     def analyze(
-            self,
-            submission: Submission,
-            context: AnalysisContext,
+        self,
+        submission: Submission,
+        context: AnalysisContext,
     ) -> AnalysisReport:
-        ranges = self._template_ranges(
+        ranges = template_ranges(
             submission.code,
             context.assignment.allowed_template,
         )
@@ -170,4 +152,86 @@ class TemplateAnalyzer(Analyzer):
             (finding,),
         )
 
-#endregion
+
+class SimilarityAnalyzer(Analyzer):
+    analyzer_id = "similarity"
+    analyzer_version = "1.1"
+
+    def __init__(self, service: SimilarityService) -> None:
+        self._service = service
+
+    def analyze(
+        self,
+        submission: Submission,
+        context: AnalysisContext,
+    ) -> AnalysisReport:
+        try:
+            result = self._service.compare(
+                submission,
+                context,
+                use_index=context.use_index,
+            )
+        except InvalidSourceError as exc:
+            finding = Finding(
+                kind="processing_error",
+                score=None,
+                evidence=(),
+                explanation=str(exc),
+            )
+
+            return self._make_report(
+                submission,
+                context,
+                (finding,),
+            )
+
+        findings = [
+            Finding(
+                kind="similarity",
+                score=match.score,
+                evidence=match.evidence,
+                explanation=match.explanation,
+                candidate_id=match.candidate_id,
+            )
+            for match in (*result.matches, *result.undefined)
+        ]
+
+        findings.extend(
+            Finding(
+                kind="processing_error",
+                score=None,
+                evidence=(),
+                explanation=error.explanation,
+                candidate_id=error.candidate_id,
+            )
+            for error in result.errors
+        )
+
+        if not findings:
+            findings.append(
+                Finding(
+                    kind="similarity",
+                    score=None,
+                    evidence=(),
+                    explanation=(
+                        "Положительные совпадения не найдены. "
+                        f"Выполнено сравнений: "
+                        f"{result.comparison_count}."
+                    ),
+                )
+            )
+
+        review_required = any(
+            requires_review(
+                match.score,
+                context.review_threshold,
+            )
+            for match in result.matches
+        )
+
+        return self._make_report(
+            submission,
+            context,
+            tuple(findings),
+            review_required=review_required,
+        )
